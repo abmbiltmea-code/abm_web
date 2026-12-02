@@ -37,6 +37,7 @@ function snippetToElements(
   html: string,
   keyPrefix: string,
   fieldName: string,
+  nonce?: string,
 ): React.ReactNode[] {
   const elements: React.ReactNode[] = [];
   let i = 0;
@@ -48,6 +49,9 @@ function snippetToElements(
     if (m[1]) {
       const Tag = m[1].toLowerCase() as "script" | "noscript" | "style";
       const attrs = parseAttrs(m[2]);
+      // CSP: admin-entered scripts carry this request's nonce (browsers hide it after load,
+      // hence suppressHydrationWarning)
+      if (Tag === "script" && nonce) Object.assign(attrs, { nonce, suppressHydrationWarning: true });
       const inner = m[3];
       elements.push(
         inner.trim() ? (
@@ -80,22 +84,31 @@ function snippetToElements(
  * the server-rendered <head>, so they behave as if pasted into the HTML
  * (Google Analytics, Tag Manager, Search Console verification, etc.).
  */
-export function HeadScripts({ html }: { html: string }) {
+export function HeadScripts({ html, nonce }: { html: string; nonce?: string }) {
   if (!html) return null;
-  return <>{snippetToElements(html, "tracking-head", "Header Script")}</>;
+  return <>{snippetToElements(html, "tracking-head", "Header Script", nonce)}</>;
+}
+
+/** Adds the CSP nonce to every <script> tag in raw HTML (replacing any pasted nonce). */
+function addNonce(html: string, nonce?: string) {
+  if (!nonce) return html;
+  return html.replace(/<script\b([^>]*)>/gi, (_, attrs: string) => {
+    const clean = attrs.replace(/\snonce\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+    return `<script nonce="${nonce}"${clean}>`;
+  });
 }
 
 /**
  * Body Script → inserted as-is at the very top of <body>
  * (e.g. Google Tag Manager's <noscript> iframe). Scripts in it run on page load.
  */
-export function BodyScripts({ html }: { html: string }) {
+export function BodyScripts({ html, nonce }: { html: string; nonce?: string }) {
   if (!html) return null;
   return (
     <div
       data-tracking="body"
       suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: addNonce(html, nonce) }}
     />
   );
 }
