@@ -719,7 +719,7 @@ export default function HomeDetail() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8">
                   {featuredProjects.map((project, index) => (
                     <Link
                       key={project._id}
@@ -740,19 +740,21 @@ export default function HomeDetail() {
                             <ImageIcon className="h-7 w-7" />
                           </div>
                         )}
-                        <span className="absolute left-2.5 top-2.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-black/60 px-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                        <span className="absolute left-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-black/60 px-1 text-[10.5px] font-semibold text-white backdrop-blur-sm">
                           {index + 1}
                         </span>
-                        <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wide text-white">
+                        <span
+                          title="Featured"
+                          className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white"
+                        >
                           <Star className="h-3 w-3" fill="currentColor" />
-                          Featured
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2 px-3.5 py-3">
-                        <span className="line-clamp-2 text-[13.5px] font-medium leading-snug text-secondary">
+                      <div className="flex items-start justify-between gap-1.5 px-2.5 py-2">
+                        <span className="line-clamp-2 text-[12px] font-medium leading-snug text-secondary">
                           {project.title}
                         </span>
-                        <PencilLine className="h-4 w-4 shrink-0 text-secondary/30 transition-colors group-hover:text-primary" />
+                        <PencilLine className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary/30 transition-colors group-hover:text-primary" />
                       </div>
                     </Link>
                   ))}
