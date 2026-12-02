@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
       { source: "/palace-residence", destination: "/projects/palace-residence" },
       { source: "/jumeirah-living-business-bay", destination: "/projects/jumeirah-living-business-bay" },
       { source: "/regent-residences-dubai---sankari-place", destination: "/projects/regent-residences-dubai-sankari-place" },
+      { source: "/projects/regent-residences-dubai---sankari-place", destination: "/projects/regent-residences-dubai-sankari-place" },
       { source: "/address-the-bay", destination: "/projects/address-the-bay" },
       { source: "/the-peninsula-four-the-plaza", destination: "/projects/the-peninsula-four-the-plaza" },
       { source: "/division", destination: "/" },
