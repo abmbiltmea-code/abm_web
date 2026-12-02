@@ -34,7 +34,7 @@ const TYPE_ICON: Record<AdminSearchItemType, LucideIcon> = {
 };
 
 // Sidebar trigger + ⌘K / Ctrl+K command palette for jumping to any admin page or CMS item.
-export default function AdminSearch({ collapsed }: { collapsed: boolean }) {
+export default function AdminSearch({ className }: { className?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -127,19 +127,15 @@ export default function AdminSearch({ collapsed }: { collapsed: boolean }) {
         title={`Search (${isMac ? "⌘" : "Ctrl+"}K)`}
         aria-label="Search the CMS"
         className={cn(
-          "group flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/25 text-[13px] text-white/55 transition-all hover:border-primary/60 hover:bg-white/[0.06] hover:text-white",
-          collapsed ? "justify-center px-0" : "px-3",
+          "group flex h-10 cursor-pointer items-center gap-2.5 rounded-full border border-black/[0.1] bg-[#F7F7F5] px-4 text-[13px] text-secondary/50 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-black/20 hover:bg-white hover:text-secondary/80 hover:shadow-[0_4px_14px_-8px_rgba(0,0,0,0.25)]",
+          className,
         )}
       >
         <Search className="h-4 w-4 shrink-0" />
-        {!collapsed && (
-          <>
-            <span className="flex-1 text-left">Search…</span>
-            <kbd className="rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-sans text-[10.5px] text-white/60">
-              {isMac ? "⌘K" : "Ctrl K"}
-            </kbd>
-          </>
-        )}
+        <span className="flex-1 truncate text-left">Search pages, projects, news…</span>
+        <kbd className="shrink-0 rounded-md border border-black/10 bg-white px-1.5 py-0.5 font-sans text-[10.5px] text-secondary/55">
+          {isMac ? "⌘K" : "Ctrl K"}
+        </kbd>
       </button>
 
       {open && (

@@ -12,7 +12,6 @@ import {
   UserRound,
 } from "lucide-react";
 import AdminNavbar from "@/app/components/admin/AdminNavbar/Index";
-import AdminSearch from "@/app/components/admin/common/AdminSearch";
 import { ADMIN_BASE } from "@/lib/adminNav";
 import { cn } from "@/lib/utils";
 
@@ -139,7 +138,6 @@ export default function AdminSidebar({ username }: { username: string | null }) 
             <ExternalLink className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
             {!collapsed && "View website"}
           </a>
-          <AdminSearch collapsed={collapsed} />
         </div>
       </div>
 
@@ -183,7 +181,7 @@ export default function AdminSidebar({ username }: { username: string | null }) 
             disabled={loggingOut}
             aria-label="Log out"
             title="Log out"
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-red-500/15 hover:text-red-300 disabled:cursor-wait"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary/10 text-[#ff4b52] ring-1 ring-primary/25 transition-colors hover:bg-primary hover:text-white hover:ring-primary disabled:cursor-wait"
           >
             {loggingOut ? (
               <Loader2 className="h-4 w-4 animate-spin" />
