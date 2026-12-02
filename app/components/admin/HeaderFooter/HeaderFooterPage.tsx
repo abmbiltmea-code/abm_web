@@ -396,7 +396,7 @@ export default function HeaderFooterPage() {
               </AdminSectionBody>
             </AdminItemContainer>
 
-            <AdminItemContainer defaultOpen>
+            <AdminItemContainer>
               <Label main>Main Navigation</Label>
               <AdminSectionBody>
                 <Note>
@@ -550,7 +550,7 @@ export default function HeaderFooterPage() {
               </AdminSectionBody>
             </AdminItemContainer>
 
-            <AdminItemContainer defaultOpen>
+            <AdminItemContainer>
               <Label main>Navigation Links</Label>
               <AdminSectionBody>
                 <LinkList

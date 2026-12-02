@@ -261,7 +261,7 @@ export default function ProjectItemDetail() {
       />
       <AdminLoadable loading={isLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <AdminItemContainer>
+        <AdminItemContainer defaultOpen>
           <Label main>Project Details</Label>
           <AdminSectionBody>
             <AdminFieldGrid>

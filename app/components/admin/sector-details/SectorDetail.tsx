@@ -129,7 +129,7 @@ export default function SectorItemDetail() {
       />
       <AdminLoadable loading={isPageLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <AdminItemContainer>
+        <AdminItemContainer defaultOpen>
           <Label main>Sector Details</Label>
           <AdminSectionBody>
             <AdminFieldGrid>

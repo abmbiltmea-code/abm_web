@@ -154,7 +154,7 @@ export default function NewsItemDetail() {
       />
       <AdminLoadable loading={isLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <AdminItemContainer>
+        <AdminItemContainer defaultOpen>
           <Label main>News Details</Label>
           <AdminSectionBody>
             <AdminFieldGrid>

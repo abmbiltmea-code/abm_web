@@ -131,7 +131,7 @@ export default function GalleryItemDetail() {
       />
       <AdminLoadable loading={isPageLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <AdminItemContainer>
+        <AdminItemContainer defaultOpen>
           <Label main>Item Details</Label>
           <AdminSectionBody>
             <AdminFieldGrid>
