@@ -55,7 +55,7 @@ export type EnquiryInboxConfig<T extends EnquiryRow> = {
   fileName: string;
 };
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
 
 const fmtDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(
@@ -352,25 +352,42 @@ export default function EnquiryInbox<T extends EnquiryRow>({ config }: { config:
               Showing {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, filtered.length)} of{" "}
               {filtered.length}
             </span>
-            {pageCount > 1 && (
-              <div className="flex items-center gap-1.5">
-                <IconButton
-                  label="Previous page"
-                  icon={ChevronLeft}
-                  disabled={currentPage === 0}
-                  onClick={() => setPage(currentPage - 1)}
-                />
-                <span className="px-2 font-medium text-secondary">
-                  {currentPage + 1} / {pageCount}
-                </span>
-                <IconButton
-                  label="Next page"
-                  icon={ChevronRight}
-                  disabled={currentPage >= pageCount - 1}
-                  onClick={() => setPage(currentPage + 1)}
-                />
-              </div>
-            )}
+            <nav aria-label="Pagination" className="flex items-center gap-1.5">
+              <IconButton
+                label="Previous page"
+                icon={ChevronLeft}
+                disabled={currentPage === 0}
+                onClick={() => setPage(currentPage - 1)}
+              />
+              {pageNumbers(currentPage, pageCount).map((n, i) =>
+                n === null ? (
+                  <span key={`gap-${i}`} className="w-6 text-center text-secondary/40">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setPage(n)}
+                    aria-current={n === currentPage ? "page" : undefined}
+                    className={cn(
+                      "flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg border px-2 text-[12.5px] font-medium transition-colors",
+                      n === currentPage
+                        ? "border-primary bg-primary text-white"
+                        : "border-black/[0.1] bg-white text-secondary/70 hover:border-secondary hover:text-secondary",
+                    )}
+                  >
+                    {n + 1}
+                  </button>
+                ),
+              )}
+              <IconButton
+                label="Next page"
+                icon={ChevronRight}
+                disabled={currentPage >= pageCount - 1}
+                onClick={() => setPage(currentPage + 1)}
+              />
+            </nav>
           </div>
         )}
       </div>
@@ -514,6 +531,19 @@ export default function EnquiryInbox<T extends EnquiryRow>({ config }: { config:
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// 0-based page numbers to show, with null for a gap: 1 … 4 5 6 … 12
+function pageNumbers(current: number, count: number): (number | null)[] {
+  if (count <= 7) return Array.from({ length: count }, (_, i) => i);
+  const pages = new Set([0, count - 1, current - 1, current, current + 1]);
+  const sorted = [...pages].filter((n) => n >= 0 && n < count).sort((a, b) => a - b);
+  const out: (number | null)[] = [];
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) out.push(null);
+    out.push(n);
+  });
+  return out;
+}
 
 function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
   return (
