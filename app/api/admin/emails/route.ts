@@ -3,18 +3,16 @@ import connectDB from "@/lib/mongodb";
 import { verifyAdmin } from "@/lib/verifyAdmin";
 import Email from "@/app/models/Emails";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    if (!(await verifyAdmin(request))) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
     const emails = await Email.findOne({});
-    if (!emails) {
-      return NextResponse.json(
-        { message: "Emails not found" },
-        { status: 404 },
-      );
-    }
+    // nothing saved yet: an empty form, not an error
     return NextResponse.json(
-      { data: emails, message: "Emails fetched successfully" },
+      { data: emails ?? {}, message: "Emails fetched successfully" },
       { status: 200 },
     );
   } catch (error) {

@@ -1,15 +1,27 @@
 "use client";
 
+
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
+import AdminVisitLink from "@/app/components/admin/common/AdminVisitLink";
+import AdminPageActions from "@/app/components/admin/common/AdminPageActions";
+import AdminSubmitButton from "@/app/components/admin/common/AdminSubmitButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import AdminSelect from "@/app/components/admin/common/AdminSelect";
 import { Controller, useForm } from "react-hook-form";
+import {
+  AdminField,
+  AdminFieldGrid,
+  AdminSectionBody,
+  AdminSubsection,
+} from "@/app/components/admin/common/AdminLayout";
+import { useUnsavedChanges } from "@/app/components/admin/common/useUnsavedChanges";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import AdminItemContainer from "@/app/components/admin/common/AdminItemContainer";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { RiArrowLeftLine } from "react-icons/ri";
 import TinyEditor from "../common/TinyMceEditor";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -40,9 +52,13 @@ export default function NewsItemDetail() {
   const params = useParams<{ id: string }>();
   const isNew = params.id === "new";
 
-  const { register, handleSubmit, setValue, control, watch } =
+  const { register, handleSubmit, setValue, control, watch, getValues } =
     useForm<NewsItemForm>();
+  const { isDirty, markClean, changes } = useUnsavedChanges(control, getValues);
   const [content, setContent] = useState("");
+  // editor HTML as last loaded/saved (set by TinyEditor once initialised)
+  const [savedContent, setSavedContent] = useState<string | null>(null);
+  const contentDirty = savedContent !== null && content !== savedContent;
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(!isNew);
   const [isSaving, setIsSaving] = useState(false);
@@ -109,6 +125,8 @@ export default function NewsItemDetail() {
       const { message } = await res.json();
       if (res.ok) {
         toast.success(message || "News item saved");
+        markClean();
+        setSavedContent(content);
         router.push("/4bm-4dm1n/news");
       } else {
         toast.error(message || "Failed to save news item");
@@ -122,40 +140,29 @@ export default function NewsItemDetail() {
   };
 
   useEffect(() => {
-    fetchCategories();
-    if (!isNew) fetchItem();
+    // baseline once the category options and the article (if editing) are in the form
+    Promise.all([fetchCategories(), isNew ? null : fetchItem()]).finally(
+      markClean,
+    );
   }, []);
 
   return (
     <div className="flex flex-col gap-5">
+      <AdminVisitLink
+        href={isNew ? null : watch("slug") ? `/news-and-media/${watch("slug")}` : null}
+        title={watch("title") || (isNew ? "New Article" : null)}
+      />
+      <AdminLoadable loading={isLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <AdminItemContainer>
+        <AdminItemContainer defaultOpen>
           <Label main>News Details</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Title</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title">
                 <Input {...register("title")} placeholder="News Title" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Category</Label>
-                <select
-                  {...register("category")}
-                  className="border border-black/20 rounded-md px-3 py-2 text-sm"
-                >
-                  <option value="">Uncategorized</option>
-                  {categories.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Slug</Label>
-                <div className="flex gap-3">
+              </AdminField>
+              <AdminField label="Slug">
+                <div className="flex gap-2">
                   <Input {...register("slug")} placeholder="news-slug" />
                   <Button
                     type="button"
@@ -174,39 +181,54 @@ export default function NewsItemDetail() {
                     Generate
                   </Button>
                 </div>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Date</Label>
+              </AdminField>
+              <AdminField label="Category">
+                <Controller
+                  name="category"
+                  control={control}
+                  render={({ field }) => (
+                    <AdminSelect
+                      value={field.value}
+                      onChange={field.onChange}
+                      emptyLabel="Uncategorized"
+                      options={categories.map((c) => ({ value: c._id, label: c.title }))}
+                    />
+                  )}
+                />
+              </AdminField>
+              <AdminField label="Date">
                 <Input type="date" {...register("date")} />
-              </div>
-            </div>
-          </div>
-        </AdminItemContainer>
-
-        <AdminItemContainer>
-          <Label main>Thumbnail</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Controller
-              name="thumbImage"
-              control={control}
-              render={({ field }) => (
-                <ImageUploader value={field.value} onChange={field.onChange} />
-              )}
-            />
-            <Label className="font-bold">Thumbnail Alt</Label>
-            <Input {...register("thumbImageAlt")} placeholder="Thumbnail Alt" />
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Thumbnail">
+              <AdminFieldGrid>
+                <AdminField label="Image">
+                  <Controller
+                    name="thumbImage"
+                    control={control}
+                    render={({ field }) => (
+                      <ImageUploader value={field.value} onChange={field.onChange} />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Thumbnail Alt">
+                  <Input {...register("thumbImageAlt")} placeholder="Thumbnail Alt" />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Content</Label>
-          <div className="p-5">
+          <AdminSectionBody>
             <TinyEditor
               newsContent={content}
               setNewsContent={setContent}
               isLoading={isLoading}
+              onReady={setSavedContent}
             />
-          </div>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
@@ -219,17 +241,18 @@ export default function NewsItemDetail() {
           >
             CTA Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Title</Label>
-            <Input {...register("cta.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("cta.description")}
-              placeholder="Description"
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Image</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input {...register("cta.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("cta.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+              <AdminField label="Image">
                 <Controller
                   name={`cta.image`}
                   control={control}
@@ -240,42 +263,48 @@ export default function NewsItemDetail() {
                     />
                   )}
                 />
-                <Label className="font-bold">Image Alt</Label>
+              </AdminField>
+              <AdminField label="Image Alt">
                 <Input {...register(`cta.imageAlt`)} placeholder="Image Alt" />
-              </div>
-            </div>
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* SEO */}
         <AdminItemContainer>
           <Label main>SEO</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Meta Title</Label>
-            <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
-            <Label className="font-bold">Meta Description</Label>
-            <Input
-              {...register("seo.metaDescription")}
-              placeholder="Meta Description"
-            />
-            <Label className="font-bold">Script</Label>
-            <Textarea
-              {...register("seo.script")}
-              placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
-            />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid cols={1}>
+              <AdminField label="Meta Title">
+                <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
+              </AdminField>
+              <AdminField label="Meta Description">
+                <Input
+                  {...register("seo.metaDescription")}
+                  placeholder="Meta Description"
+                />
+              </AdminField>
+              <AdminField label="Script" full>
+                <Textarea
+                  {...register("seo.script")}
+                  placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
+                />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
-        <div className="fixed top-4 right-8 z-50">
-          <Button
-            type="submit"
-            disabled={isSaving}
-            className="cursor-pointer border-2 border-white hover:text-white text-[14px] shadow-lg"
-          >
-            {isSaving ? "Saving..." : "Save News"}
-          </Button>
-        </div>
+        <AdminPageActions
+          isDirty={isDirty || contentDirty}
+          changes={
+            contentDirty ? [...changes, { section: "Content", fields: [] }] : changes
+          }
+        >
+          <AdminSubmitButton saving={isSaving} label="Save News" />
+        </AdminPageActions>
       </form>
+      </AdminLoadable>
     </div>
   );
 }

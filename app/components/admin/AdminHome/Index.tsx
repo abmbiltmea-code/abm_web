@@ -6,7 +6,7 @@ import {
   Building2,
   FileText,
   FolderKanban,
-  GalleryVerticalIcon,
+  Images,
   Inbox,
   Layers,
   Mail,
@@ -43,7 +43,17 @@ interface RecentEnquiry {
 
 const ENQUIRY_META: Record<
   EnquiryKind,
-  { label: string; href: string; tone: string; iconTone: string; bar: string }
+  {
+    label: string;
+    href: string;
+    tone: string;
+    iconTone: string;
+    bar: string;
+    // chart segment (dark hero) and card sparkline
+    chart: string;
+    spark: string;
+    accent: string;
+  }
 > = {
   home: {
     label: "Home",
@@ -51,6 +61,9 @@ const ENQUIRY_META: Record<
     tone: "bg-sky-50 text-sky-700 border-sky-200",
     iconTone: "bg-sky-50 text-sky-600 ring-sky-100",
     bar: "from-sky-400 to-sky-500",
+    chart: "bg-sky-400",
+    spark: "bg-sky-400",
+    accent: "before:bg-sky-400",
   },
   contact: {
     label: "Contact",
@@ -58,6 +71,9 @@ const ENQUIRY_META: Record<
     tone: "bg-violet-50 text-violet-700 border-violet-200",
     iconTone: "bg-violet-50 text-violet-600 ring-violet-100",
     bar: "from-violet-400 to-violet-500",
+    chart: "bg-violet-400",
+    spark: "bg-violet-400",
+    accent: "before:bg-violet-400",
   },
   career: {
     label: "Career",
@@ -65,6 +81,9 @@ const ENQUIRY_META: Record<
     tone: "bg-amber-50 text-amber-700 border-amber-200",
     iconTone: "bg-amber-50 text-amber-600 ring-amber-100",
     bar: "from-amber-400 to-amber-500",
+    chart: "bg-amber-400",
+    spark: "bg-amber-400",
+    accent: "before:bg-amber-400",
   },
 };
 
@@ -110,6 +129,42 @@ const formatDate = (d: Date) =>
     year: "numeric",
     timeZone: TIME_ZONE,
   }).format(d);
+
+const relativeTime = (d: Date, now: Date) => {
+  const mins = Math.max(0, Math.round((now.getTime() - d.getTime()) / 60000));
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return days === 1 ? "Yesterday" : `${days} days ago`;
+  return formatDate(d);
+};
+
+function SectionHeading({
+  title,
+  count,
+  hint,
+}: {
+  title: string;
+  count?: number;
+  hint?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-3">
+      <h2 className="flex items-center gap-2 font-tasa text-[13px] font-semibold uppercase tracking-[0.1em] text-secondary/75">
+        <span className="h-3.5 w-[3px] rounded-full bg-primary" />
+        {title}
+        {count !== undefined && (
+          <span className="rounded-full bg-black/[0.06] px-2 py-0.5 font-sans text-[11px] font-medium tracking-normal text-secondary/60">
+            {count}
+          </span>
+        )}
+      </h2>
+      {hint && <span className="text-[12px] text-secondary/45">{hint}</span>}
+    </div>
+  );
+}
 
 const formatGreetingDate = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", {
@@ -196,16 +251,20 @@ async function getDashboardData() {
     CareerEnquiry.aggregate(dailyPipeline),
   ]);
 
-  const dailyCounts = new Map<string, number>();
-  for (const row of [...dailyHome, ...dailyContact, ...dailyCareer] as {
-    _id: string;
-    n: number;
-  }[]) {
-    dailyCounts.set(row._id, (dailyCounts.get(row._id) ?? 0) + row.n);
-  }
+  const toMap = (rows: { _id: string; n: number }[]) =>
+    new Map(rows.map((r) => [r._id, r.n]));
+  const perKind = {
+    home: toMap(dailyHome),
+    contact: toMap(dailyContact),
+    career: toMap(dailyCareer),
+  };
   const daily = Array.from({ length: CHART_DAYS }, (_, i) => {
     const date = new Date(now.getTime() - (CHART_DAYS - 1 - i) * DAY_MS);
-    return { date, count: dailyCounts.get(dayKey(date)) ?? 0 };
+    const key = dayKey(date);
+    const home = perKind.home.get(key) ?? 0;
+    const contact = perKind.contact.get(key) ?? 0;
+    const career = perKind.career.get(key) ?? 0;
+    return { date, home, contact, career, count: home + contact + career };
   });
 
   // Lean documents are untyped from these models; read defensively.
@@ -305,7 +364,7 @@ export default async function AdminHome() {
     {
       label: "Gallery",
       href: `${ADMIN}/gallery`,
-      icon: GalleryVerticalIcon,
+      icon: Images,
       total: content.gallery.total,
       hidden: content.gallery.hidden,
       meta: content.gallery.meta,
@@ -351,6 +410,7 @@ export default async function AdminHome() {
     { label: "Add Job", href: `${ADMIN}/careers/jobs/new`, icon: BriefcaseBusiness },
     { label: "Add Sector", href: `${ADMIN}/sectors/sector/new`, icon: Building2 },
     { label: "Add Division", href: `${ADMIN}/divisions/new`, icon: Layers },
+    { label: "Add Album", href: `${ADMIN}/gallery/items/new`, icon: Images },
   ];
 
   const cardBase =
@@ -446,20 +506,39 @@ export default async function AdminHome() {
                       className="group relative flex h-full flex-1 items-end"
                     >
                       {/* hover hit-area spans the full column */}
-                      <div
-                        className={`w-full rounded-t-[4px] transition-colors ${
-                          d.count === 0
-                            ? "h-[2px] bg-white/15"
-                            : isToday
-                              ? "bg-primary"
-                              : "bg-primary/55 group-hover:bg-primary/80"
-                        }`}
-                        style={d.count === 0 ? undefined : { height: `${pct}%` }}
-                      />
-                      <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[11px] text-secondary opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-                        <span className="font-semibold">{d.count}</span>{" "}
-                        {d.count === 1 ? "enquiry" : "enquiries"} ·{" "}
-                        {formatShortDay(d.date)}
+                      {d.count === 0 ? (
+                        <div className="h-[2px] w-full rounded-full bg-white/15" />
+                      ) : (
+                        <div
+                          className={`flex w-full flex-col-reverse gap-px overflow-hidden rounded-t-[4px] transition-opacity ${
+                            isToday ? "" : "opacity-75 group-hover:opacity-100"
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        >
+                          {(["home", "contact", "career"] as const).map((k) =>
+                            d[k] > 0 ? (
+                              <div
+                                key={k}
+                                className={ENQUIRY_META[k].chart}
+                                style={{ flexGrow: d[k] }}
+                              />
+                            ) : null,
+                          )}
+                        </div>
+                      )}
+                      <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-secondary opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                        <p className="font-semibold">
+                          {d.count} {d.count === 1 ? "enquiry" : "enquiries"} ·{" "}
+                          {formatShortDay(d.date)}
+                        </p>
+                        {d.count > 0 && (
+                          <p className="mt-0.5 text-secondary/60">
+                            {(["home", "contact", "career"] as const)
+                              .filter((k) => d[k] > 0)
+                              .map((k) => `${ENQUIRY_META[k].label} ${d[k]}`)
+                              .join(" · ")}
+                          </p>
+                        )}
                       </div>
                     </div>
                   );
@@ -471,77 +550,108 @@ export default async function AdminHome() {
               <span>{formatShortDay(daily[0].date)}</span>
               <span>Today</span>
             </div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/60">
+              {(["home", "contact", "career"] as const).map((k) => (
+                <span key={k} className="flex items-center gap-1.5">
+                  <span className={`h-2 w-2 rounded-[3px] ${ENQUIRY_META[k].chart}`} />
+                  {ENQUIRY_META[k].label}
+                </span>
+              ))}
+            </div>
           </figure>
         </div>
       </section>
 
       {/* Enquiries */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {enquiryCards.map((card) => {
-          const Icon = card.icon;
-          const share = totalEnquiries
-            ? Math.round((card.total / totalEnquiries) * 100)
-            : 0;
-          return (
-            <Link
-              key={card.kind}
-              href={card.href}
-              className={`group relative overflow-hidden p-5 ${cardBase} ${cardHover}`}
-            >
-              <div className="flex items-start justify-between">
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ring-4 ${card.iconTone}`}
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-50 text-gray-400 transition-colors group-hover:bg-primary group-hover:text-white">
-                  <ArrowUpRight className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-5 text-[13px] text-gray-500">
-                {card.label} Enquiries
-              </p>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-[32px] leading-none text-secondary font-semibold">
-                  {card.total}
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                    card.week > 0
-                      ? "bg-green-50 text-green-700"
-                      : "bg-gray-100 text-gray-500"
-                  }`}
-                >
-                  +{card.week} this week
-                </span>
-              </div>
-              <div className="mt-4">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
-                  <div
-                    className={`h-full rounded-full bg-gradient-to-r ${card.bar}`}
-                    style={{ width: `${share}%` }}
-                  />
+      <section className="flex flex-col gap-3">
+        <SectionHeading title="Enquiries" count={totalEnquiries} hint={`Last ${CHART_DAYS} days trend`} />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {enquiryCards.map((card) => {
+            const Icon = card.icon;
+            const share = totalEnquiries
+              ? Math.round((card.total / totalEnquiries) * 100)
+              : 0;
+            const series = daily.map((d) => d[card.kind]);
+            const seriesMax = Math.max(1, ...series);
+            return (
+              <Link
+                key={card.kind}
+                href={card.href}
+                className={`group relative overflow-hidden p-5 before:absolute before:inset-x-0 before:top-0 before:h-[3px] ${card.accent} ${cardBase} ${cardHover}`}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${card.iconTone}`}
+                    >
+                      <Icon className="h-[18px] w-[18px]" />
+                    </span>
+                    <span className="text-[13.5px] font-medium text-secondary/80">
+                      {card.label} Enquiries
+                    </span>
+                  </div>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full border border-black/[0.08] text-secondary/40 transition-colors group-hover:border-secondary group-hover:bg-secondary group-hover:text-white">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
                 </div>
-                <p className="mt-1.5 text-[11px] text-gray-400">
-                  {share}% of all enquiries
-                </p>
-              </div>
-            </Link>
-          );
-        })}
+
+                <div className="mt-5 flex items-end justify-between gap-4">
+                  <div>
+                    <span className="text-[34px] font-semibold leading-none text-secondary">
+                      {card.total}
+                    </span>
+                    <span
+                      className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] font-medium ${
+                        card.week > 0
+                          ? "bg-green-50 text-green-700"
+                          : "bg-gray-100 text-gray-500"
+                      }`}
+                    >
+                      +{card.week} this week
+                    </span>
+                  </div>
+                  {/* sparkline: this type, last 14 days */}
+                  <div className="flex h-9 w-[112px] shrink-0 items-end gap-[2px]" aria-hidden>
+                    {series.map((v, i) => (
+                      <span
+                        key={i}
+                        className={`flex-1 rounded-t-[2px] ${v ? card.spark : "bg-black/[0.07]"} ${
+                          v && i < series.length - 1 ? "opacity-60" : ""
+                        }`}
+                        style={{ height: v ? `${Math.max(14, (v / seriesMax) * 100)}%` : "2px" }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t border-black/[0.06] pt-3">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                    <div
+                      className={`h-full rounded-full bg-gradient-to-r ${card.bar}`}
+                      style={{ width: `${share}%` }}
+                    />
+                  </div>
+                  <p className="mt-1.5 flex justify-between text-[11px] text-gray-400">
+                    <span>{share}% of all enquiries</span>
+                    <span className="font-medium text-secondary/50 transition-colors group-hover:text-primary">
+                      Open inbox
+                    </span>
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
       {/* Content overview */}
       <section className="flex flex-col gap-3">
-        <div className="flex items-end justify-between">
-          <h2 className="text-lg text-secondary">Website Content</h2>
-          <span className="text-[12px] text-gray-400">
-            Click a card to manage
-          </span>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+        <SectionHeading title="Website Content" hint="Click a card to manage" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
           {contentCards.map((card) => {
             const Icon = card.icon;
+            const hidden = card.hidden ?? 0;
+            const live = card.total - hidden;
             return (
               <Link
                 key={card.label}
@@ -549,25 +659,33 @@ export default async function AdminHome() {
                 className={`group flex flex-col p-4 ${cardBase} ${cardHover}`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-colors group-hover:bg-primary group-hover:text-white">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F4F4F2] text-secondary/70 ring-1 ring-black/[0.05] transition-colors group-hover:bg-primary group-hover:text-white group-hover:ring-primary">
                     <Icon className="h-4 w-4" />
                   </span>
-                  {card.hidden !== undefined && card.hidden > 0 && (
-                    <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-600">
-                      {card.hidden} hidden
-                    </span>
-                  )}
+                  <ArrowUpRight className="h-4 w-4 text-secondary/25 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
                 </div>
-                <span className="mt-4 text-[28px] leading-none font-semibold text-secondary">
+                <span className="mt-4 text-[28px] font-semibold leading-none text-secondary">
                   {card.total}
                 </span>
-                <span className="mt-1.5 text-[13px] text-gray-600">
+                <span className="mt-1.5 text-[13px] font-medium text-secondary/80">
                   {card.label}
                 </span>
-                {card.meta && (
-                  <span className="mt-0.5 text-[11px] text-gray-400">
-                    {card.meta}
-                  </span>
+                <span className="mt-0.5 min-h-[16px] text-[11px] text-gray-400">
+                  {card.meta ?? ""}
+                </span>
+                {card.hidden !== undefined && (
+                  <div className="mt-3 flex items-center gap-2 border-t border-black/[0.06] pt-2.5 text-[11px]">
+                    <span className="flex items-center gap-1 text-green-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                      {live} live
+                    </span>
+                    {hidden > 0 && (
+                      <span className="flex items-center gap-1 text-secondary/50">
+                        <span className="h-1.5 w-1.5 rounded-full bg-secondary/30" />
+                        {hidden} hidden
+                      </span>
+                    )}
+                  </div>
                 )}
               </Link>
             );
@@ -578,9 +696,8 @@ export default async function AdminHome() {
       {/* Recent enquiries + quick actions */}
       <section className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-4">
         <div className={cardBase}>
-          <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-4">
-            <h2 className="text-lg text-secondary">Recent Enquiries</h2>
-            <span className="text-[12px] text-gray-400">Latest 6</span>
+          <div className="border-b border-black/[0.06] px-5 py-4">
+            <SectionHeading title="Recent Enquiries" hint="Latest 6" />
           </div>
           {recent.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
@@ -624,8 +741,11 @@ export default async function AdminHome() {
                       >
                         {meta.label}
                       </span>
-                      <span className="hidden sm:block w-[92px] shrink-0 text-right text-[12px] text-gray-400">
-                        {formatDate(e.createdAt)}
+                      <span
+                        title={formatDate(e.createdAt)}
+                        className="hidden w-[92px] shrink-0 text-right text-[12px] text-gray-400 sm:block"
+                      >
+                        {relativeTime(e.createdAt, now)}
                       </span>
                     </Link>
                   </li>
@@ -637,22 +757,22 @@ export default async function AdminHome() {
 
         <div className={`h-fit ${cardBase}`}>
           <div className="border-b border-black/[0.06] px-5 py-4">
-            <h2 className="text-lg text-secondary">Quick Actions</h2>
+            <SectionHeading title="Quick Actions" />
           </div>
-          <div className="grid grid-cols-1 gap-2 p-3">
+          <div className="grid grid-cols-2 gap-2.5 p-3">
             {quickActions.map((a) => {
               const Icon = a.icon;
               return (
                 <Link
                   key={a.href}
                   href={a.href}
-                  className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 transition-all hover:bg-primary/[0.06] hover:text-primary"
+                  className="group relative flex flex-col gap-3 rounded-xl border border-black/[0.07] bg-[#FAFAF9] p-3.5 text-[13px] font-medium text-secondary transition-all hover:border-primary/30 hover:bg-primary/[0.04] hover:text-primary"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition-colors group-hover:bg-primary group-hover:text-white">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-secondary/60 ring-1 ring-black/[0.06] transition-colors group-hover:bg-primary group-hover:text-white group-hover:ring-primary">
                     <Icon className="h-4 w-4" />
                   </span>
-                  <span className="flex-1">{a.label}</span>
-                  <Plus className="h-4 w-4 text-gray-300 transition-colors group-hover:text-primary" />
+                  <span>{a.label}</span>
+                  <Plus className="absolute right-3 top-3 h-4 w-4 text-secondary/25 transition-colors group-hover:text-primary" />
                 </Link>
               );
             })}

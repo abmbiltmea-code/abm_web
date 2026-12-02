@@ -151,7 +151,7 @@ export function FileUploader({
         <div
           {...getRootProps()}
           className={cn(
-            "border-2 border-dashed rounded-lg p-8 transition-colors hover:border-gray-400",
+            "relative rounded-xl border border-dashed border-black/20 bg-[#FAFAF9] p-8 transition-colors hover:border-primary/50 hover:bg-primary/[0.03]",
             "flex flex-col items-center justify-center gap-2 cursor-pointer",
             isDragActive && "border-blue-500 bg-blue-50",
             isUploading && "pointer-events-none opacity-60"

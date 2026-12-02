@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import { Upload, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,11 +23,14 @@ export function VideoUploader({
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null);
-  const [isUploadComplete, setIsUploadComplete] = useState(false);
+  const [isUploadComplete, setIsUploadComplete] = useState(!!value);
 
-  useEffect(() => {
+  // follow the controlled value (state adjusted during render, not in an effect)
+  const [syncedValue, setSyncedValue] = useState(value);
+  if (syncedValue !== value) {
+    setSyncedValue(value);
     setIsUploadComplete(!!value);
-  }, [value]);
+  }
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -115,7 +118,7 @@ export function VideoUploader({
       {displayUrl && isUploadComplete ? (
         <div className="relative w-full max-w-[400px] aspect-video overflow-hidden rounded-lg border border-black/20">
           <video
-            src={value ? value : `{${displayUrl}?t=${Date.now()}`}
+            src={value || displayUrl || undefined}
             onError={() => {
               setLocalVideoUrl(null);
               setIsUploadComplete(false);
@@ -138,7 +141,7 @@ export function VideoUploader({
         <div
           {...getRootProps()}
           className={cn(
-            "border-2 border-dashed rounded-lg p-8 transition-colors hover:border-gray-400",
+            "relative rounded-xl border border-dashed border-black/20 bg-[#FAFAF9] p-8 transition-colors hover:border-primary/50 hover:bg-primary/[0.03]",
             "flex flex-col items-center justify-center gap-2 cursor-pointer",
             isDragActive && "border-blue-500 bg-blue-50",
             isUploading && "pointer-events-none opacity-60",

@@ -1,14 +1,24 @@
 "use client";
 
+
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
+import AdminPageActions from "@/app/components/admin/common/AdminPageActions";
+import AdminSubmitButton from "@/app/components/admin/common/AdminSubmitButton";
+import {
+  AdminField,
+  AdminFieldGrid,
+  AdminSectionBody,
+  AdminSubsection,
+} from "@/app/components/admin/common/AdminLayout";
+import { useUnsavedChanges } from "@/app/components/admin/common/useUnsavedChanges";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Controller, useForm } from "react-hook-form";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { Textarea } from "@/components/ui/textarea";
 import AdminItemContainer from "@/app/components/admin/common/AdminItemContainer";
 import { toast } from "sonner";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 interface ContactForm {
   seo: { metaTitle: string; metaDescription: string; script: string };
@@ -41,8 +51,10 @@ interface ContactForm {
 }
 
 export default function ContactDetail() {
-  const { register, handleSubmit, setValue, control, watch } =
+  const { register, handleSubmit, setValue, control, watch, getValues, formState: { isSubmitting } } =
     useForm<ContactForm>();
+
+  const { isDirty, markClean, changes } = useUnsavedChanges(control, getValues);
 
   const fetchData = async () => {
     try {
@@ -75,6 +87,7 @@ export default function ContactDetail() {
       const { message } = await res.json();
       if (res.ok) {
         toast.success(message);
+        markClean();
       } else {
         toast.error(message);
       }
@@ -84,12 +97,18 @@ export default function ContactDetail() {
     }
   };
 
+  const [isPageLoading, setIsPageLoading] = useState(true);
+
   useEffect(() => {
-    fetchData();
+    fetchData().finally(() => {
+      setIsPageLoading(false);
+      markClean();
+    });
   }, []);
 
   return (
     <div className="flex flex-col gap-5">
+      <AdminLoadable loading={isPageLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
         {/* Banner Section */}
         <AdminItemContainer>
@@ -102,10 +121,15 @@ export default function ContactDetail() {
           >
             Banner Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Image</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input
+                  {...register("bannerSection.title")}
+                  placeholder="Title"
+                />
+              </AdminField>
+              <AdminField label="Image">
                 <Controller
                   name="bannerSection.image"
                   control={control}
@@ -116,21 +140,15 @@ export default function ContactDetail() {
                     />
                   )}
                 />
-                <Label className="font-bold">Alt Tag</Label>
+              </AdminField>
+              <AdminField label="Alt Tag">
                 <Input
                   {...register("bannerSection.imageAlt")}
                   placeholder="Alt Tag"
                 />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Title</Label>
-                <Input
-                  {...register("bannerSection.title")}
-                  placeholder="Title"
-                />
-              </div>
-            </div>
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* First Section */}
@@ -144,70 +162,72 @@ export default function ContactDetail() {
           >
             First Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Image</Label>
-                <Controller
-                  name="firstSection.image"
-                  control={control}
-                  render={({ field }) => (
-                    <ImageUploader
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-                <Label className="font-bold">Alt Tag</Label>
-                <Input
-                  {...register("firstSection.imageAlt")}
-                  placeholder="Alt Tag"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Title</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
                 <Input
                   {...register("firstSection.title")}
                   placeholder="Title"
                 />
-                <Label className="font-bold">Description</Label>
+              </AdminField>
+              <AdminField label="Description" full>
                 <Textarea
                   {...register("firstSection.description")}
                   placeholder="Description"
                 />
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Address</Label>
-                <Input
-                  {...register("firstSection.address")}
-                  placeholder="Address"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Phone</Label>
-                <Input
-                  {...register("firstSection.phone")}
-                  placeholder="Phone"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Email</Label>
-                <Input
-                  {...register("firstSection.email")}
-                  placeholder="Email"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Fax</Label>
-                <Input
-                  {...register("firstSection.fax")}
-                  placeholder="Fax"
-                />
-              </div>
-            </div>
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Image">
+              <AdminFieldGrid>
+                <AdminField label="Image">
+                  <Controller
+                    name="firstSection.image"
+                    control={control}
+                    render={({ field }) => (
+                      <ImageUploader
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Alt Tag">
+                  <Input
+                    {...register("firstSection.imageAlt")}
+                    placeholder="Alt Tag"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+            <AdminSubsection title="Contact Details">
+              <AdminFieldGrid>
+                <AdminField label="Address" full>
+                  <Input
+                    {...register("firstSection.address")}
+                    placeholder="Address"
+                  />
+                </AdminField>
+                <AdminField label="Phone">
+                  <Input
+                    {...register("firstSection.phone")}
+                    placeholder="Phone"
+                  />
+                </AdminField>
+                <AdminField label="Email">
+                  <Input
+                    {...register("firstSection.email")}
+                    placeholder="Email"
+                  />
+                </AdminField>
+                <AdminField label="Fax">
+                  <Input
+                    {...register("firstSection.fax")}
+                    placeholder="Fax"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Second Section */}
@@ -224,15 +244,19 @@ export default function ContactDetail() {
           >
             Second Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Title</Label>
-            <Input {...register("secondSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("secondSection.description")}
-              placeholder="Description"
-            />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input {...register("secondSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("secondSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Third Section — Map */}
@@ -246,40 +270,44 @@ export default function ContactDetail() {
           >
             Third Section — Map
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Map Embed URL</Label>
-            <Textarea
-              {...register("thirdSection.map")}
-              placeholder="https://www.google.com/maps/embed?..."
-            />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Map Embed URL" hint="Paste the Google Maps embed URL" full>
+                <Textarea
+                  {...register("thirdSection.map")}
+                  placeholder="https://www.google.com/maps/embed?..."
+                />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* SEO */}
         <AdminItemContainer>
           <Label main>SEO</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Meta Title</Label>
-            <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
-            <Label className="font-bold">Meta Description</Label>
-            <Input
-              {...register("seo.metaDescription")}
-              placeholder="Meta Description"
-            />
-            <Label className="font-bold">Script</Label>
-            <Textarea {...register("seo.script")} placeholder="Script" />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid cols={1}>
+              <AdminField label="Meta Title">
+                <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
+              </AdminField>
+              <AdminField label="Meta Description">
+                <Input
+                  {...register("seo.metaDescription")}
+                  placeholder="Meta Description"
+                />
+              </AdminField>
+              <AdminField label="Script" full>
+                <Textarea {...register("seo.script")} placeholder="Script" />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
-        <div className="fixed top-4 right-8 z-50">
-          <Button
-            type="submit"
-            className="cursor-pointer border-2 border-white hover:text-white text-[14px] shadow-lg"
-          >
-            Page Submit
-          </Button>
-        </div>
+        <AdminPageActions isDirty={isDirty} changes={changes}>
+          <AdminSubmitButton saving={isSubmitting} />
+        </AdminPageActions>
       </form>
+      </AdminLoadable>
     </div>
   );
 }

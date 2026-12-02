@@ -1,11 +1,12 @@
 "use client";
 
-import { Label } from "@/components/ui/label";
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RiDeleteBinLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
+import { Plus } from "lucide-react";
 import ViewOnSiteButton from "@/app/components/admin/common/ViewOnSiteButton";
 import {
   Dialog,
@@ -30,19 +31,23 @@ export default function DivisionsListPage() {
   );
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const fetchData = async () => {
+  const [isLoading, setIsLoading] = useState(true);
+
+  // returns the rows; state is set by the caller once the request settles
+  const fetchData = async (): Promise<DivisionListItem[]> => {
     try {
       const res = await fetch("/api/admin/divisions");
       const contentType = res.headers.get("content-type");
       if (!res.ok || !contentType?.includes("application/json")) {
         toast.error("Failed to load divisions");
-        return;
+        return [];
       }
       const { data } = await res.json();
-      setDivisions(data || []);
+      return data || [];
     } catch (e) {
       console.error(e);
       toast.error("Failed to load divisions");
+      return [];
     }
   };
 
@@ -93,52 +98,76 @@ export default function DivisionsListPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData().then((rows) => {
+      setDivisions(rows);
+      setIsLoading(false);
+    });
   }, []);
 
   return (
+    <AdminLoadable loading={isLoading}>
     <div className="flex flex-col gap-5">
-      <div className="bg-white border border-black/20 rounded-xl p-5 flex flex-col gap-4">
-        <div className="flex items-center justify-between border-b border-black/20 pb-3">
-          <Label className="text-base font-bold">Divisions</Label>
+      <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-16px_rgba(0,0,0,0.14)]">
+        <div className="flex items-center justify-between gap-3 border-b border-black/[0.07] px-6 py-4">
+          <div className="flex items-center gap-2">
+            <h2 className="font-tasa text-[16px] font-semibold text-secondary">Divisions</h2>
+            <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold text-secondary/60">
+              {divisions.length}
+            </span>
+          </div>
           <Button
             type="button"
             addItem
             onClick={() => router.push("/4bm-4dm1n/divisions/new")}
           >
-            + Add Division
+            <Plus className="h-4 w-4" />
+            Add division
           </Button>
         </div>
-        <div className="grid grid-cols-1 gap-5">
+        <div className="flex flex-col gap-3 p-6">
           {divisions.length === 0 && (
-            <p className="text-sm text-black/40">No divisions added yet.</p>
+            <p className="rounded-xl border border-dashed border-black/10 bg-[#FAFAF9] px-4 py-8 text-center text-[13px] text-secondary/45">
+              No divisions added yet.
+            </p>
           )}
           {divisions.map((division) => (
             <div
               key={division._id}
-              className="flex items-center justify-between border border-black/10 rounded-md px-4 py-3 hover:shadow-sm transition-all cursor-pointer"
+              className="group flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-black/[0.08] bg-white px-4 py-3.5 transition-all hover:border-primary/30 hover:bg-primary/[0.02] hover:shadow-[0_8px_20px_-14px_rgba(0,0,0,0.3)]"
               onClick={() => router.push(`/4bm-4dm1n/divisions/${division._id}`)}
             >
-              <span className="text-sm font-medium flex flex-col items-start gap-2">
-                {division.name || "Untitled Division"}
-                <span className="text-xs text-black/40">{division.slug}</span>
-                {division.isHidden && (
-                  <span className="text-[10px] uppercase font-semibold text-red-500 border border-red-300 rounded px-1.5 py-0.5">
-                    Hidden
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium text-secondary">
+                    {division.name || "Untitled Division"}
                   </span>
+                  {division.isHidden && (
+                    <span className="shrink-0 rounded border border-red-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-500">
+                      Hidden
+                    </span>
+                  )}
+                </div>
+                {division.slug && (
+                  <span className="truncate text-xs text-black/40">/{division.slug}</span>
                 )}
-              </span>
-              <div className="flex items-center gap-3">
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
                 <ViewOnSiteButton
                   href={division.slug ? `/division/${division.slug}` : null}
                   isHidden={division.isHidden}
-                  size={22}
+                  size={18}
                 />
-                <button onClick={(e) => toggleHidden(e, division)} type="button" className="cursor-pointer">
+                <button
+                  type="button"
+                  onClick={(e) => toggleHidden(e, division)}
+                  title={division.isHidden ? "Show division" : "Hide division"}
+                  aria-label={division.isHidden ? "Show division" : "Hide division"}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white ring-1 ring-black/10 transition-colors hover:bg-black/[0.04] hover:ring-black/20"
+                >
                   {division.isHidden ? (
-                    <RiEyeOffLine className="text-gray-500" size={22} />
+                    <RiEyeOffLine className="text-gray-500" size={16} />
                   ) : (
-                    <RiEyeLine className="text-green-600" size={22} />
+                    <RiEyeLine className="text-green-600" size={16} />
                   )}
                 </button>
                 <button
@@ -147,11 +176,11 @@ export default function DivisionsListPage() {
                     e.stopPropagation();
                     setDeleteTarget(division);
                   }}
+                  title="Delete division"
+                  aria-label="Delete division"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white text-red-500 ring-1 ring-red-200 transition-colors hover:bg-red-600 hover:text-white hover:ring-red-600"
                 >
-                  <RiDeleteBinLine
-                    className="text-red-400 hover:text-red-600 hover:scale-110 transition-all cursor-pointer"
-                    size={22}
-                  />
+                  <RiDeleteBinLine size={16} />
                 </button>
               </div>
             </div>
@@ -188,5 +217,6 @@ export default function DivisionsListPage() {
         </DialogContent>
       </Dialog>
     </div>
+    </AdminLoadable>
   );
 }

@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { Upload, X, Loader2 } from "lucide-react";
+import { Upload, X, Loader2, Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { Button } from "./button";
 
 interface ImageUploaderProps {
   value?: string;
@@ -15,17 +14,27 @@ interface ImageUploaderProps {
   isLogo?: boolean;
   multiple?: boolean;
   recommendedDimension?: string;
+  // logo/icon preview background: "light" (default, colour/dark logos) or "dark" (white icons/marks)
+  previewBg?: "dark" | "light";
+  // photo preview fit: "cover" (default, fills the frame) or "contain" (whole image, e.g. team portraits)
+  fit?: "cover" | "contain";
 }
 
-export function ImageUploader({ value, onChange, className, deleteAfterUpload = false, isLogo = false, multiple = false, recommendedDimension}: ImageUploaderProps) {
+export function ImageUploader({ value, onChange, className, deleteAfterUpload = false, isLogo = false, multiple = false, recommendedDimension, previewBg = "light", fit = "cover"}: ImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [localImageUrl, setLocalImageUrl] = useState<string | null>(null);
-  const [isUploadComplete, setIsUploadComplete] = useState(false);
+  const [isUploadComplete, setIsUploadComplete] = useState(!!value);
+  // logo/icon preview background: follows previewBg until the corner button flips it
+  const [previewOverride, setPreviewOverride] = useState<boolean | null>(null);
+  const lightPreview = previewOverride ?? previewBg === "light";
 
-  useEffect(() => {
+  // follow the controlled value (state adjusted during render, not in an effect)
+  const [syncedValue, setSyncedValue] = useState(value);
+  if (syncedValue !== value) {
+    setSyncedValue(value);
     setIsUploadComplete(!!value);
-  }, [value]);
+  }
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -131,53 +140,87 @@ export function ImageUploader({ value, onChange, className, deleteAfterUpload = 
 
   const displayUrl = localImageUrl || value;
 
+  // logos and icons are shown whole (object-contain) on a checkerboard, so light and dark marks both read
+  const contain = isLogo;
+  const previewSrc = value ? value : displayUrl;
+
   return (
-    <div className={cn("space-y-4 w-full", className)}>
-      {displayUrl && isUploadComplete ? (
-        <div className={`relative w-full max-w-[300px] aspect-[4/3] overflow-hidden rounded-lg border border-black/20 ${isLogo ? "max-w-[100px] h-[100px] bg-black" : "max-w-[300px]"}`}>
-          <Image src={value ? value : displayUrl} alt="Uploaded image" className={isLogo ? "object-contain p-2 bg-black" : "object-cover"} fill />
-          <Button
+    <div className={cn("flex w-full flex-col gap-2", className)}>
+      {displayUrl && previewSrc && isUploadComplete ? (
+        <div
+          className={cn(
+            "group/preview relative overflow-hidden rounded-xl border border-black/[0.1] shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
+            contain
+              ? cn(
+                  "aspect-square w-full max-w-[160px] bg-[length:16px_16px] bg-[position:0_0,8px_8px] transition-colors",
+                  lightPreview
+                    ? "[background-color:#fff] [background-image:linear-gradient(45deg,#ececec_25%,transparent_25%,transparent_75%,#ececec_75%),linear-gradient(45deg,#ececec_25%,transparent_25%,transparent_75%,#ececec_75%)]"
+                    : "border-black/40 [background-color:#1a1a1a] [background-image:linear-gradient(45deg,#262626_25%,transparent_25%,transparent_75%,#262626_75%),linear-gradient(45deg,#262626_25%,transparent_25%,transparent_75%,#262626_75%)]",
+                )
+              : "aspect-[4/3] w-full max-w-[320px] bg-[#F4F4F2]",
+          )}
+        >
+          <Image
+            src={previewSrc}
+            alt="Uploaded image"
+            fill
+            sizes={contain ? "160px" : "320px"}
+            className={contain ? "object-contain p-4" : fit === "contain" ? "object-contain" : "object-cover"}
+          />
+          {contain && (
+            <button
+              type="button"
+              onClick={() => setPreviewOverride(!lightPreview)}
+              aria-label={lightPreview ? "Preview on dark background" : "Preview on light background"}
+              title={lightPreview ? "Dark background" : "Light background"}
+              className="absolute bottom-2 left-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/95 text-secondary/70 shadow-md ring-1 ring-black/10 transition-colors hover:bg-secondary hover:text-white"
+            >
+              {lightPreview ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+            </button>
+          )}
+          <button
             type="button"
-            variant="destructive"
-            size="icon"
-            className="absolute right-2 top-2 bg-red-500"
             onClick={removeImage}
+            aria-label="Remove image"
+            title="Remove image"
+            className="absolute right-2 top-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/95 text-red-600 shadow-md ring-1 ring-black/10 transition-colors hover:bg-red-600 hover:text-white"
           >
             <X className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
       ) : (
         <div
           {...getRootProps()}
           className={cn(
-            "border-2 border-dashed rounded-lg p-8 transition-colors hover:border-gray-400",
-            "flex flex-col items-center justify-center gap-2 cursor-pointer",
-            isDragActive && "border-blue-500 bg-blue-50",
-            isUploading && "pointer-events-none opacity-60"
+            "relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/20 bg-[#FAFAF9] px-6 py-7 text-center transition-colors hover:border-primary/50 hover:bg-primary/[0.03]",
+            contain && "max-w-[320px]",
+            isDragActive && "border-primary bg-primary/[0.05]",
+            isUploading && "pointer-events-none opacity-70",
           )}
         >
           <input {...getInputProps()} />
-          {isUploading ? (
-            <>
-              <Loader2 className="h-10 w-10 animate-spin text-gray-400" />
-              <p className=" text-gray-600">Uploading...</p>
-            </>
-          ) : (
-            <>
-              <Upload className="h-10 w-10 text-gray-400" />
-              <p className="text-gray-600">
-                {isDragActive ? "Drop the image here" : "Drag & drop an image here, or click to select"}
-              </p>
-              {recommendedDimension && (
-                <p className="text-center text-xs text-gray-500">
-                  {recommendedDimension}
-                </p>
-              )}
-            </>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-secondary/60 shadow-sm ring-1 ring-black/[0.08]">
+            {isUploading ? (
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            ) : (
+              <Upload className="h-5 w-5" />
+            )}
+          </span>
+          <p className="text-[13px] font-medium text-secondary/80">
+            {isUploading
+              ? "Uploading…"
+              : isDragActive
+                ? "Drop the image here"
+                : contain
+                  ? "Upload logo / icon"
+                  : "Drag & drop an image, or click to browse"}
+          </p>
+          {recommendedDimension && !isUploading && (
+            <p className="text-[11.5px] text-secondary/50">{recommendedDimension}</p>
           )}
         </div>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-[12.5px] text-red-600">{error}</p>}
     </div>
   );
 }

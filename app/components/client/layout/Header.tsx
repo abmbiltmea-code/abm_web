@@ -81,6 +81,12 @@ export default function Header({
     setOpenLabel(label);
   }, []);
 
+  // hovering a menu item without a dropdown closes the open one straight away
+  const closeNow = useCallback(() => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setOpenLabel(null);
+  }, []);
+
   const handleLeave = useCallback(() => {
     closeTimer.current = setTimeout(() => setOpenLabel(null), 120);
   }, []);
@@ -196,6 +202,7 @@ export default function Header({
         >
           <div
             data-header-anim
+            onMouseEnter={closeNow}
             className="flex items-center shrink-0 cursor-pointer"
           >
             <Link href="/">
@@ -222,7 +229,9 @@ export default function Header({
                   }}
                   href={item.href || "#"}
                   data-header-anim
-                  onMouseEnter={() => hasSubItems && handleEnter(item.label)}
+                  onMouseEnter={() =>
+                    hasSubItems ? handleEnter(item.label) : closeNow()
+                  }
                   className={`flex items-center gap-1 3xl:gap-2 text-15 font-tasa font-bold leading-[1.33333] uppercase whitespace-nowrap transition-colors duration-300 ease-in-out ${
                     isActive
                       ? "text-primary"
@@ -243,6 +252,7 @@ export default function Header({
           </nav>
           <button
             data-header-anim
+            onMouseEnter={closeNow}
             onClick={() => setIsMenuOpen(true)}
             className="flex items-center justify-center w-[38px] h-[32px] md:w-[60px] md:h-[50px] shrink-0 bg-black/10 rounded-[4px] md:rounded-[5px] cursor-pointer"
           >

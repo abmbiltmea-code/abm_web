@@ -1,5 +1,9 @@
 "use client";
 
+
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
+import AdminPageActions from "@/app/components/admin/common/AdminPageActions";
+import AdminSubmitButton from "@/app/components/admin/common/AdminSubmitButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -44,6 +48,16 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import {
+  AdminField,
+  AdminFieldGrid,
+  AdminSectionBody,
+  AdminSubsection,
+} from "@/app/components/admin/common/AdminLayout";
+import { useUnsavedChanges } from "@/app/components/admin/common/useUnsavedChanges";
+
+const ICON_BUTTON =
+  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg ring-1 transition-colors";
 
 interface Entry {
   _id: string;
@@ -131,12 +145,22 @@ function SortableProjectRow({ project }: { project: ProjectItem }) {
   );
 }
 
-type ProjectsTab = "list" | "taxonomy" | "page";
+type ProjectsTab = "page" | "list" | "locations" | "statuses";
 
 export default function ProjectsDetail() {
   const router = useRouter();
-  const { register, handleSubmit, setValue, control, watch } =
-    useForm<ProjectsForm>();
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    control,
+    watch,
+    getValues,
+    formState: { isSubmitting },
+  } = useForm<ProjectsForm>();
+  // Items, locations and statuses are component state saved via their own endpoints,
+  // not form values, so there is nothing to ignore here.
+  const { isDirty, markClean, changes } = useUnsavedChanges(control, getValues);
 
   const [locations, setLocations] = useState<Entry[]>([]);
   const [statuses, setStatuses] = useState<Entry[]>([]);
@@ -159,7 +183,7 @@ export default function ProjectsDetail() {
   const [reorderDialogOpen, setReorderDialogOpen] = useState(false);
   const [orderedItems, setOrderedItems] = useState<ProjectItem[]>([]);
   const [isSavingOrder, setIsSavingOrder] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProjectsTab>("list");
+  const [activeTab, setActiveTab] = useState<ProjectsTab>("page");
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -219,6 +243,7 @@ export default function ProjectsDetail() {
       const { message } = await res.json();
       if (res.ok) {
         toast.success(message);
+        markClean();
       } else {
         toast.error(message);
       }
@@ -389,8 +414,13 @@ export default function ProjectsDetail() {
     }
   };
 
+  const [isPageLoading, setIsPageLoading] = useState(true);
+
   useEffect(() => {
-    fetchData();
+    fetchData().finally(() => {
+      setIsPageLoading(false);
+      markClean();
+    });
   }, []);
 
   const locationTitles = new Map(locations.map((l) => [l._id, l.title]));
@@ -418,22 +448,80 @@ export default function ProjectsDetail() {
     project.title?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
+  const renderEntryCard = (
+    kind: EntryKind,
+    title: string,
+    entries: Entry[],
+    noun: string,
+  ) => (
+    <section className="flex h-fit flex-col overflow-hidden rounded-2xl border border-black/10 bg-white">
+      <div className="flex items-center justify-between gap-3 border-b border-black/[0.07] px-5 py-4">
+        <div className="flex items-center gap-2">
+          <h3 className="font-tasa text-[14px] font-semibold uppercase tracking-[0.08em] text-secondary/80">
+            {title}
+          </h3>
+          <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold text-secondary/60">
+            {entries.length}
+          </span>
+        </div>
+        <Button type="button" addItem onClick={() => openAddEntry(kind)}>
+          + Add
+        </Button>
+      </div>
+      <div className="flex flex-col gap-2 p-5">
+        {entries.length === 0 && (
+          <p className="rounded-xl border border-dashed border-black/10 bg-[#FAFAF9] px-4 py-6 text-center text-[13px] text-secondary/45">
+            No {title.toLowerCase()} yet.
+          </p>
+        )}
+        {entries.map((entry) => (
+          <div
+            key={entry._id}
+            className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.08] bg-white px-4 py-2.5 transition-colors hover:border-black/[0.16]"
+          >
+            <span className="min-w-0 truncate text-sm font-medium">
+              {entry.title}
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                title={`Edit ${noun}`}
+                aria-label={`Edit ${noun}`}
+                className={`${ICON_BUTTON} text-secondary/70 ring-black/10 hover:bg-black/[0.04] hover:text-secondary`}
+                onClick={() => openEditEntry(kind, entry)}
+              >
+                <RiPencilLine size={16} />
+              </button>
+              <button
+                type="button"
+                title={`Delete ${noun}`}
+                aria-label={`Delete ${noun}`}
+                className={`${ICON_BUTTON} text-red-500 ring-red-200 hover:bg-red-600 hover:text-white hover:ring-red-600`}
+                onClick={() => setDeleteEntryTarget({ kind, entry })}
+              >
+                <RiDeleteBinLine size={16} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <AdminTabs
         tabs={[
+          { key: "page", label: "Page", dirty: isDirty },
           { key: "list", label: "Project List", count: items.length },
-          {
-            key: "taxonomy",
-            label: "Location & Status",
-            count: locations.length + statuses.length,
-          },
-          { key: "page", label: "Page" },
+          { key: "locations", label: "Locations", count: locations.length },
+          { key: "statuses", label: "Statuses", count: statuses.length },
         ]}
         active={activeTab}
         onChange={setActiveTab}
       />
 
+      <AdminLoadable loading={isPageLoading}>
       <form
         className={`flex-col gap-5 ${activeTab === "page" ? "flex" : "hidden"}`}
         onSubmit={handleSubmit(onSubmit)}
@@ -452,10 +540,15 @@ export default function ProjectsDetail() {
           >
             Banner Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Image</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input
+                  {...register("bannerSection.title")}
+                  placeholder="Title"
+                />
+              </AdminField>
+              <AdminField label="Image">
                 <Controller
                   name="bannerSection.image"
                   control={control}
@@ -466,21 +559,15 @@ export default function ProjectsDetail() {
                     />
                   )}
                 />
-                <Label className="font-bold">Alt Tag</Label>
+              </AdminField>
+              <AdminField label="Alt Tag">
                 <Input
                   {...register("bannerSection.imageAlt")}
                   placeholder="Alt Tag"
                 />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Title</Label>
-                <Input
-                  {...register("bannerSection.title")}
-                  placeholder="Title"
-                />
-              </div>
-            </div>
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* First Section */}
@@ -494,20 +581,25 @@ export default function ProjectsDetail() {
           >
             First Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Section Label</Label>
-            <Input
-              {...register("firstSection.sectionLabel")}
-              placeholder="Section Label"
-            />
-            <Label className="font-bold">Title</Label>
-            <Input {...register("firstSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("firstSection.description")}
-              placeholder="Description"
-            />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Section Label">
+                <Input
+                  {...register("firstSection.sectionLabel")}
+                  placeholder="Section Label"
+                />
+              </AdminField>
+              <AdminField label="Title">
+                <Input {...register("firstSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("firstSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Second Section */}
@@ -524,189 +616,108 @@ export default function ProjectsDetail() {
           >
             Second Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Title</Label>
-            <Input {...register("secondSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("secondSection.description")}
-              placeholder="Description"
-            />
-            <Label className="font-bold">Image</Label>
-            <Controller
-              name="secondSection.image"
-              control={control}
-              render={({ field }) => (
-                <ImageUploader value={field.value} onChange={field.onChange} />
-              )}
-            />
-            <Label className="font-bold">Alt Tag</Label>
-            <Input
-              {...register("secondSection.imageAlt")}
-              placeholder="Alt Tag"
-            />
-            <Label className="font-bold">Button Text</Label>
-            <Input
-              {...register("secondSection.button.text")}
-              placeholder="Button Text"
-            />
-            <Label className="font-bold">Button Link</Label>
-            <Input
-              {...register("secondSection.button.link")}
-              placeholder="Button Link"
-            />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input {...register("secondSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("secondSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+              <AdminField label="Image">
+                <Controller
+                  name="secondSection.image"
+                  control={control}
+                  render={({ field }) => (
+                    <ImageUploader value={field.value} onChange={field.onChange} />
+                  )}
+                />
+              </AdminField>
+              <AdminField label="Alt Tag">
+                <Input
+                  {...register("secondSection.imageAlt")}
+                  placeholder="Alt Tag"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Button">
+              <AdminFieldGrid>
+                <AdminField label="Button Text">
+                  <Input
+                    {...register("secondSection.button.text")}
+                    placeholder="Button Text"
+                  />
+                </AdminField>
+                <AdminField label="Button Link">
+                  <Input
+                    {...register("secondSection.button.link")}
+                    placeholder="Button Link"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* SEO */}
         <AdminItemContainer>
           <Label main>SEO</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Meta Title</Label>
-            <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
-            <Label className="font-bold">Meta Description</Label>
-            <Input
-              {...register("seo.metaDescription")}
-              placeholder="Meta Description"
-            />
-            <Label className="font-bold">Script</Label>
-            <Textarea {...register("seo.script")} placeholder="Script" />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid cols={1}>
+              <AdminField label="Meta Title">
+                <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
+              </AdminField>
+              <AdminField label="Meta Description">
+                <Input
+                  {...register("seo.metaDescription")}
+                  placeholder="Meta Description"
+                />
+              </AdminField>
+              <AdminField label="Script" full>
+                <Textarea {...register("seo.script")} placeholder="Script" />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
-        <div className="fixed top-4 right-8 z-50">
-          <Button
-            type="submit"
-            className="cursor-pointer border-2 border-white hover:text-white text-[14px] shadow-lg"
-          >
-            Page Submit
-          </Button>
-        </div>
+        <AdminPageActions isDirty={isDirty} changes={changes}>
+          <AdminSubmitButton saving={isSubmitting} />
+        </AdminPageActions>
       </form>
+      </AdminLoadable>
 
-      {/* Locations + Status */}
-      <div
-        className={`grid-cols-2 gap-5 ${activeTab === "taxonomy" ? "grid" : "hidden"}`}
-      >
-        <div className="bg-white border border-black/20 rounded-xl p-5 flex flex-col gap-4 h-fit">
-          <div className="flex items-center justify-between border-b border-black/20 pb-3">
-            <Label className="text-base font-bold">Locations</Label>
-            <Button
-              type="button"
-              addItem
-              onClick={() => openAddEntry("locations")}
-            >
-              + Add
-            </Button>
-          </div>
-          <div className="flex flex-col gap-2">
-            {locations.length === 0 && (
-              <p className="text-sm text-black/40">No locations yet.</p>
-            )}
-            {locations.map((location) => (
-              <div
-                key={location._id}
-                className="flex items-center justify-between border border-black/10 rounded-md px-3 py-2"
-              >
-                <span className="text-sm font-medium">{location.title}</span>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => openEditEntry("locations", location)}
-                  >
-                    <RiPencilLine
-                      size={18}
-                      className="text-black hover:text-black/70 cursor-pointer"
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDeleteEntryTarget({
-                        kind: "locations",
-                        entry: location,
-                      })
-                    }
-                  >
-                    <RiDeleteBinLine
-                      size={18}
-                      className="text-red-400 hover:text-red-600 cursor-pointer"
-                    />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="bg-white border border-black/20 rounded-xl p-5 flex flex-col gap-4 h-fit">
-          <div className="flex items-center justify-between border-b border-black/20 pb-3">
-            <Label className="text-base font-bold">Status</Label>
-            <Button
-              type="button"
-              addItem
-              onClick={() => openAddEntry("statuses")}
-            >
-              + Add
-            </Button>
-          </div>
-          <div className="flex flex-col gap-2">
-            {statuses.length === 0 && (
-              <p className="text-sm text-black/40">No statuses yet.</p>
-            )}
-            {statuses.map((status) => (
-              <div
-                key={status._id}
-                className="flex items-center justify-between border border-black/10 rounded-md px-3 py-2"
-              >
-                <span className="text-sm font-medium">{status.title}</span>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => openEditEntry("statuses", status)}
-                  >
-                    <RiPencilLine
-                      size={18}
-                      className="text-black hover:text-black/70 cursor-pointer"
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDeleteEntryTarget({ kind: "statuses", entry: status })
-                    }
-                  >
-                    <RiDeleteBinLine
-                      size={18}
-                      className="text-red-400 hover:text-red-600 cursor-pointer"
-                    />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {/* Locations / Statuses — each change saves through its own request */}
+      <div className={activeTab === "locations" ? "block" : "hidden"}>
+        {renderEntryCard("locations", "Locations", locations, "location")}
+      </div>
+      <div className={activeTab === "statuses" ? "block" : "hidden"}>
+        {renderEntryCard("statuses", "Statuses", statuses, "status")}
       </div>
 
       {/* Projects — full width */}
-      <div
-        className={`bg-white border border-black/20 rounded-xl p-5 flex-col gap-4 ${
+      <section
+        className={`flex-col overflow-hidden rounded-2xl border border-black/10 bg-white ${
           activeTab === "list" ? "flex" : "hidden"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-black/20 pb-3">
-          <Label className="text-base font-bold">
-            Projects{" "}
-            <div className="inline text-secondary px-2 py-1 border border-primary rounded-[5px]">
-              Count: {filteredItems.length}
-            </div>
-          </Label>
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.07] px-5 py-4">
+          <div className="flex items-center gap-2">
+            <h3 className="font-tasa text-[14px] font-semibold uppercase tracking-[0.08em] text-secondary/80">
+              Projects
+            </h3>
+            <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] font-semibold text-secondary/60">
+              {filteredItems.length}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search projects..."
-              className="w-85 rounded-[10px]"
+              className="w-85 max-w-full rounded-[10px]"
             />
             <Button
               type="button"
@@ -719,37 +730,45 @@ export default function ProjectsDetail() {
             <Button
               type="button"
               addItem
+              data-unsaved-guard
               onClick={() => router.push("/4bm-4dm1n/projects/items/new")}
             >
               + Add Project
             </Button>
           </div>
         </div>
-        <div className="grid gap-4">
+        <div className="flex flex-col gap-3 p-5">
           {filteredItems.length === 0 && (
-            <p className="text-sm text-black/40">No projects added yet.</p>
+            <p className="rounded-xl border border-dashed border-black/10 bg-[#FAFAF9] px-4 py-8 text-center text-[13px] text-secondary/45">
+              No projects added yet.
+            </p>
           )}
           {filteredItems.map((project) => (
             <div
               key={project._id}
-              className="flex items-center justify-between border border-black/10 rounded-md px-4 py-3 hover:shadow-sm transition-all cursor-pointer"
-              onClick={() =>
-                router.push(`/4bm-4dm1n/projects/items/${project._id}`)
-              }
+              className="group flex items-center justify-between gap-4 rounded-xl border border-black/[0.08] bg-white px-4 py-3.5 transition-all hover:border-primary/30 hover:bg-primary/[0.02] hover:shadow-[0_8px_20px_-14px_rgba(0,0,0,0.3)]"
             >
-              <div className="flex items-center gap-3">
+              <div
+                data-unsaved-guard
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
+                onClick={() =>
+                  router.push(`/4bm-4dm1n/projects/items/${project._id}`)
+                }
+              >
                 {project.thumbImage && (
                   <Image
                     width={100}
                     height={100}
                     src={project.thumbImage}
                     alt={project.thumbImageAlt || ""}
-                    className="w-10 h-10 object-cover rounded"
+                    className="h-10 w-10 shrink-0 rounded-md object-cover"
                   />
                 )}
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium flex items-center gap-2">
-                    {project.title || "Untitled Project"}
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <span className="truncate">
+                      {project.title || "Untitled Project"}
+                    </span>
                     {project.isHidden && (
                       <span className="text-[10px] uppercase font-semibold text-red-500 border border-red-300 rounded px-1.5 py-0.5">
                         Hidden
@@ -790,40 +809,50 @@ export default function ProjectsDetail() {
                   })()}
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <ViewOnSiteButton
-                  href={project.slug ? `/projects/${project.slug}` : null}
-                  isHidden={project.isHidden}
-                />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span
+                  className={`${ICON_BUTTON} ring-black/10 hover:bg-black/[0.04]`}
+                >
+                  <ViewOnSiteButton
+                    href={project.slug ? `/projects/${project.slug}` : null}
+                    isHidden={project.isHidden}
+                    size={16}
+                  />
+                </span>
                 <button
-                  className="cursor-pointer"
-                  onClick={(e) => toggleProjectHidden(e, project)}
                   type="button"
+                  className={`${ICON_BUTTON} ${
+                    project.isHidden
+                      ? "text-gray-400 ring-black/10 hover:bg-black/[0.04] hover:text-gray-600"
+                      : "text-emerald-600 ring-emerald-200 hover:bg-emerald-50"
+                  }`}
+                  title={project.isHidden ? "Show project" : "Hide project"}
+                  aria-label={project.isHidden ? "Show project" : "Hide project"}
+                  onClick={(e) => toggleProjectHidden(e, project)}
                 >
                   {project.isHidden ? (
-                    <RiEyeOffLine className="text-gray-500" size={20} />
+                    <RiEyeOffLine size={16} />
                   ) : (
-                    <RiEyeLine className="text-green-600" size={20} />
+                    <RiEyeLine size={16} />
                   )}
                 </button>
                 <button
                   type="button"
-                  className="cursor-pointer"
+                  className={`${ICON_BUTTON} text-red-500 ring-red-200 hover:bg-red-600 hover:text-white hover:ring-red-600`}
+                  title="Delete project"
+                  aria-label="Delete project"
                   onClick={(e) => {
                     e.stopPropagation();
                     setDeleteProjectTarget(project);
                   }}
                 >
-                  <RiDeleteBinLine
-                    className="text-red-400 hover:text-red-600 hover:scale-110 transition-all"
-                    size={20}
-                  />
+                  <RiDeleteBinLine size={16} />
                 </button>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* Location/Status Dialog */}
       <Dialog open={entryDialogOpen} onOpenChange={setEntryDialogOpen}>
