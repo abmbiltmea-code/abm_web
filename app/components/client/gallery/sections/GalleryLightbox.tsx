@@ -4,9 +4,10 @@ import { useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "react-icons/ri";
 import { motion } from "framer-motion";
+import type { GalleryImage } from "@/app/types/gallery";
 
 interface GalleryLightboxProps {
-  images: string[];
+  images: GalleryImage[];
   title?: string;
   activeIndex: number;
   onClose: () => void;
@@ -133,8 +134,8 @@ export default function GalleryLightbox({
               onClick={(e) => e.stopPropagation()}
             >
               <Image
-                src={images[activeIndex]}
-                alt=""
+                src={images[activeIndex].url}
+                alt={images[activeIndex].alt || title || ""}
                 fill
                 className="object-cover pointer-events-none"
                 priority
@@ -181,11 +182,12 @@ export default function GalleryLightbox({
               ref={thumbsContainerRef}
               className="mt-30 flex w-full max-w-full justify-start md:justify-center items-center overflow-x-auto gap-[15px]"
             >
-              {images.map((src, i) => {
+              {images.map((img, i) => {
                 const isActive = i === activeIndex;
                 return (
                   <button
-                    key={src + i}
+                    key={img.url + i}
+                    aria-label={`Show image ${i + 1}${img.alt ? `: ${img.alt}` : ""}`}
                     ref={(el) => {
                       thumbRefs.current[i] = el;
                     }}
@@ -199,7 +201,7 @@ export default function GalleryLightbox({
                     }`}
                   >
                     <Image
-                      src={src}
+                      src={img.url}
                       alt=""
                       fill
                       className="object-cover pointer-events-none"

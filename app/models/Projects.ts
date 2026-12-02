@@ -54,6 +54,7 @@ const projectSchema = new mongoose.Schema({
         seo: {
           metaTitle: { type: String },
           metaDescription: { type: String },
+          script: { type: String },
         },
         featured: { type: Boolean, default: false },
         status: { type: mongoose.Schema.Types.ObjectId },

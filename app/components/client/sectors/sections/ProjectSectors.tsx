@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { projectSectorsData } from "../data";
 import SectionDescription from "../../animations/SectionDescription";
 import SectionTitle from "../../animations/SectionTitle";
 import CustomButton from "../../common/CustomButton";
@@ -12,14 +11,22 @@ import { Autoplay } from "swiper/modules";
 import AnimatedDivider from "../../animations/AnimatedDivider";
 import SectionReveal from "../../animations/SectionReveal";
 import { clipReveal } from "../../animations/motionVariants";
-import { SecondSection } from "@/app/types/sector";
+import { SecondSection, SectorItem } from "@/app/types/sector";
+
+const buttonText = (item: SectorItem) =>
+  item.button?.text || `View ${item.title} Projects`;
+const buttonLink = (item: SectorItem) =>
+  item.button?.link || "/projects?sector=" + item.title;
 
 const ProjectSectors = ({ data }: { data: SecondSection }) => {
+  // Shared by desktop list and mobile slider so both respect isHidden.
+  const sectors = data.sectors.filter((item) => !item.isHidden);
+
   return (
     <section className="overflow-hidden">
       <div className="hidden lg:flex flex-col pb-[60px] md:pb-120 3xl:pb-150 container">
         <AnimatedDivider className="border-border-color" />
-        {data.sectors.filter((item) => !item.isHidden).map((item, index) => {
+        {sectors.map((item, index) => {
           const isEven = index % 2 === 1;
 
           return (
@@ -40,7 +47,7 @@ const ProjectSectors = ({ data }: { data: SecondSection }) => {
                   text={item.description}
                   className="text-description-color mb-40"
                 />
-                <CustomButton text={item.button.text || `View ${item.title} Projects`} href={item.button.link || "/projects?sector=" + item.title} className="w-fit" />
+                <CustomButton text={buttonText(item)} href={buttonLink(item)} className="w-fit" />
               </div>
 
               {/* Image */}
@@ -70,7 +77,8 @@ const ProjectSectors = ({ data }: { data: SecondSection }) => {
               delay: 4000,
               disableOnInteraction: false,
             }}
-            loop={true}
+            // Swiper loop needs at least 2x the visible slides (up to 2 per view)
+            loop={sectors.length >= 4}
             speed={800}
             spaceBetween={15}
             className="!overflow-visible [&_.swiper-wrapper]:!items-stretch [&_.swiper-slide]:!h-auto"
@@ -79,14 +87,14 @@ const ProjectSectors = ({ data }: { data: SecondSection }) => {
               768: { slidesPerView: 2, spaceBetween: 15 },
             }}
           >
-            {projectSectorsData.map((item) => (
-              <SwiperSlide key={item.title}>
+            {sectors.map((item) => (
+              <SwiperSlide key={item._id}>
                 <div className="flex flex-col rounded-[10px] overflow-hidden border border-border-color h-full">
                   {/* Image */}
                   <div className="relative w-full h-[180px]">
                     <Image
-                      src={item.image}
-                      alt={item.title}
+                      src={item.thumbnail || "/assets/images/placeholder.png"}
+                      alt={item.thumbnailAlt || item.title}
                       fill
                       className="object-cover object-top"
                     />
@@ -99,7 +107,7 @@ const ProjectSectors = ({ data }: { data: SecondSection }) => {
                     <p className="text-description-color text-description-2 mb-[15px] sm:mb-30">
                       {item.description}
                     </p>
-                    <CustomButton text={item.btnText} href={item.btnLink} />
+                    <CustomButton text={buttonText(item)} href={buttonLink(item)} />
                   </div>
                 </div>
               </SwiperSlide>

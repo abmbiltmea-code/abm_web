@@ -22,7 +22,7 @@ interface ProjectItemForm {
   isHidden: boolean;
   title: string;
   slug: string;
-  seo: { metaTitle: string; metaDescription: string };
+  seo: { metaTitle: string; metaDescription: string; script: string };
   featured: boolean;
   status: string;
   location: string;
@@ -140,6 +140,7 @@ export default function ProjectItemDetail() {
       setValue("slug", data.slug);
       setValue("seo.metaTitle", data.seo?.metaTitle || "");
       setValue("seo.metaDescription", data.seo?.metaDescription || "");
+      setValue("seo.script", data.seo?.script || "");
       setValue("featured", data.featured ?? false);
       setValue("status", data.status || "");
       setValue("location", data.location || "");
@@ -560,6 +561,11 @@ export default function ProjectItemDetail() {
             <Input
               {...register("seo.metaDescription")}
               placeholder="Meta Description"
+            />
+            <Label className="font-bold">Script</Label>
+            <Textarea
+              {...register("seo.script")}
+              placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
             />
           </div>
         </AdminItemContainer>

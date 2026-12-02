@@ -9,12 +9,13 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import TinyEditor from "../common/TinyMceEditor";
+import { Textarea } from "@/components/ui/textarea";
 
 interface JobForm {
   title: string;
   category: string;
   slug: string;
-  seo: { metaTitle: string; metaDescription: string };
+  seo: { metaTitle: string; metaDescription: string; script: string };
   specs: {
     location: string;
     experience: string;
@@ -47,6 +48,7 @@ export default function JobEditPage() {
       setValue("slug", data.slug);
       setValue("seo.metaTitle", data.seo?.metaTitle || "");
       setValue("seo.metaDescription", data.seo?.metaDescription || "");
+      setValue("seo.script", data.seo?.script || "");
       setValue("specs", data.specs);
       setContent(data.content || "");
     } catch (e) {
@@ -172,6 +174,11 @@ export default function JobEditPage() {
             <Input
               {...register("seo.metaDescription")}
               placeholder="Meta Description"
+            />
+            <Label className="font-bold">Script</Label>
+            <Textarea
+              {...register("seo.script")}
+              placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
             />
           </div>
         </AdminItemContainer>

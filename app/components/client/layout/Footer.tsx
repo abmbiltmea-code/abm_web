@@ -2,13 +2,48 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { footerData } from "../layout/data";
+import { Fragment, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import type { FooterData, LinkItem } from "@/app/types/common";
 
-export default function Footer() {
-  const { logo, address, phone, email, navLinks, legal, socials } = footerData;
+// Static UI chrome; the values come from Admin → Header & Footer.
+const ICONS = {
+  address: "/assets/icons/footer/location.svg",
+  phone: "/assets/icons/footer/phone.svg",
+  email: "/assets/icons/footer/mail.svg",
+};
+
+/** Renders "&" in the Tasa font, as the design does, without injecting HTML. */
+const withTasaAmpersand = (text: string) =>
+  text.split("&").map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <span className="font-tasa">&amp;</span>}
+      {part}
+    </Fragment>
+  ));
+
+export default function Footer({
+  data,
+  socials,
+}: {
+  data: FooterData;
+  socials: LinkItem[];
+}) {
+  const { address, navLinks, legalLinks: legal } = data;
+  const logo = { src: data.logo, alt: data.logoAlt };
+  const phone = {
+    icon: ICONS.phone,
+    label: "PHONE",
+    value: data.phone,
+    href: `tel:${data.phone.replace(/[^\d+]/g, "")}`,
+  };
+  const email = {
+    icon: ICONS.email,
+    label: "EMAIL",
+    value: data.email,
+    href: `mailto:${data.email.trim()}`,
+  };
   const pathname = usePathname();
   const navRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -57,7 +92,7 @@ export default function Footer() {
               <Link href="/">
                 <Image
                   src={logo.src}
-                  alt="logo"
+                  alt={logo.alt}
                   width={1300}
                   height={270}
                   className="h-[36.15px] sm:h-[66px] w-auto pointer-events-none"
@@ -66,9 +101,10 @@ export default function Footer() {
             </div>
             {/* Middle — Contact info */}
             <div className="flex flex-col">
+              {address.value && (
               <div className="flex items-start gap-[10px] sm:gap-[15px]">
                 <Image
-                  src={address.icon}
+                  src={ICONS.address}
                   alt="Address"
                   width={24}
                   height={24}
@@ -79,13 +115,19 @@ export default function Footer() {
                     ADDRESS
                   </span>
                   <p className="text-description-2 text-description-color flex gap-[10px] hover:text-primary transition-colors duration-300 text-wrap max-w-[40ch]">
-                    <Link target="_blank" href={address.href}>
-                      {address.value}
-                    </Link>
+                    {address.link ? (
+                      <Link target="_blank" href={address.link}>
+                        {address.value}
+                      </Link>
+                    ) : (
+                      address.value
+                    )}
                   </p>
                 </div>
               </div>
+              )}
               <div className="flex flex-col sm:flex-row gap-5 sm:gap-10 3xl:gap-[57px] mt-5 sm:mt-30 3xl:mt-40">
+                {phone.value && (
                 <div className="flex items-start gap-[10px] sm:gap-[15px]">
                   <Image
                     src={phone.icon}
@@ -106,6 +148,8 @@ export default function Footer() {
                     </a>
                   </div>
                 </div>
+                )}
+                {email.value && (
                 <div className="flex items-start gap-[10px] sm:gap-[15px]">
                   <Image
                     src={email.icon}
@@ -126,6 +170,7 @@ export default function Footer() {
                     </a>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           </div>
@@ -218,8 +263,9 @@ export default function Footer() {
                 key={i}
                 href={item.href}
                 className="text-description-2 text-secondary/80 hover:text-primary transition-colors duration-300"
-                dangerouslySetInnerHTML={{ __html: item.label }}
-              />
+              >
+                {withTasaAmpersand(item.label)}
+              </Link>
             ))}
           </div>
 

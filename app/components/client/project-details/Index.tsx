@@ -32,7 +32,7 @@ const Index = ({ data }: { data: ProjectDetail }) => {
         )}
       />
       <SimilarProjects projects={data.relatedProjects} />
-      <InnerCta data={data.cta} />
+      {!data.cta?.isHidden && <InnerCta data={data.cta} />}
     </>
   );
 };

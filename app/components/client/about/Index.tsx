@@ -12,15 +12,17 @@ import { GetAboutResult } from "@/app/types/about";
 const Index = ({ data }: { data: GetAboutResult["about"] }) => {
   return (
     <>
-      <InnerBanner data={data.bannerSection} />
-      <AboutSection data={data.firstSection} />
-      <VideoSection data={data.secondSection} />
-      <PurposeSection data={data.thirdSection} />
-      <CoreValuesSection data={data.fourthSection} />
-      <Evolution data={data.fifthSection} />
-      <GroupCompanies data={data.sixthSection} />
-      <WhyChooseUs data={data.seventhSection} />
-      <InnerCta data={data.eighthSection} />
+      {!data.bannerSection?.isHidden && <InnerBanner data={data.bannerSection} />}
+      {!data.firstSection?.isHidden && <AboutSection data={data.firstSection} />}
+      {!data.secondSection?.isHidden && <VideoSection data={data.secondSection} />}
+      {!data.thirdSection?.isHidden && <PurposeSection data={data.thirdSection} />}
+      {!data.fourthSection?.isHidden && (
+        <CoreValuesSection data={data.fourthSection} />
+      )}
+      {!data.fifthSection?.isHidden && <Evolution data={data.fifthSection} />}
+      {!data.sixthSection?.isHidden && <GroupCompanies data={data.sixthSection} />}
+      {!data.seventhSection?.isHidden && <WhyChooseUs data={data.seventhSection} />}
+      {!data.eighthSection?.isHidden && <InnerCta data={data.eighthSection} />}
     </>
   );
 };

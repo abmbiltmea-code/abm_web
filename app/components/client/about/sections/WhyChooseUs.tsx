@@ -87,7 +87,7 @@ export default function WhyChooseUs({ data }: { data: SeventhSection }) {
                   <div className="relative w-full min-h-[170px] sm:h-[50.148%]">
                     <Image
                       src={slide.image || "/assets/images/placeholder.png"}
-                      alt={slide.title}
+                      alt={slide.imageAlt || slide.title}
                       fill
                       className="object-cover pointer-events-none"
                     />
@@ -198,7 +198,7 @@ export default function WhyChooseUs({ data }: { data: SeventhSection }) {
             >
               <Image
                 src={activeSlide.image || "/assets/images/placeholder.png"}
-                alt={activeSlide.title}
+                alt={activeSlide.imageAlt || activeSlide.title}
                 fill
                 className="object-cover pointer-events-none"
               />

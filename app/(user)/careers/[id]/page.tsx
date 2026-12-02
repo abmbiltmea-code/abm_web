@@ -2,6 +2,7 @@ import Index from "@/app/components/client/career-details/Index";
 import { getJobBySlug } from "@/lib/services/careers.service";
 import type { Metadata } from "next";
 import { buildMetadata } from "@/lib/utils/seo";
+import { SeoScript } from "@/app/components/client/layout/TrackingScripts";
 
 export async function generateMetadata({
   params,
@@ -18,6 +19,7 @@ const page = async ({ params }: { params: Promise<{ id: string }> }) => {
   const data = await getJobBySlug(id);
   return (
     <>
+      <SeoScript html={data.seo?.script} />
       <Index data={data} />
     </>
   );

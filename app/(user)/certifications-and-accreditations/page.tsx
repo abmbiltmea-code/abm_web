@@ -3,6 +3,7 @@ import { getCertifications } from "@/lib/services/certifications.service";
 import { GetCertificationsResult } from "@/app/types/certifications";
 import type { Metadata } from "next";
 import { buildMetadata } from "@/lib/utils/seo";
+import { SeoScript } from "@/app/components/client/layout/TrackingScripts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getCertifications();
@@ -13,6 +14,7 @@ const page = async () => {
   const data: GetCertificationsResult = await getCertifications();
   return (
     <>
+      <SeoScript html={data.certifications?.seo?.script} />
       <Index data={data.certifications} />
     </>
   );

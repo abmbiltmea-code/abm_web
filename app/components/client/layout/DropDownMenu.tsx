@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { gsap } from "gsap";
-import { DropdownMenuItems, NAV_ITEMS, NavItem, footerData } from "./data";
+import type { LinkItem, MenuItem, NavItem } from "@/app/types/common";
 import { useContainerInset } from "@/app/hooks/useContainerInset";
 import { useLenis } from "./LenisProvider";
 import { motion } from "framer-motion";
@@ -14,14 +14,23 @@ import { moveUpV4 } from "../animations/motionVariants";
 type Props = {
   isOpen: boolean;
   onClose: () => void;
+  navItems: NavItem[];
+  menuItems: MenuItem[];
+  socials: LinkItem[];
 };
 
 const XL_QUERY = "(min-width: 1280px)";
 
-// Mobile menu = main nav (same as desktop header) + secondary links (same as desktop overlay).
-const MOBILE_MENU_ITEMS: NavItem[] = [...NAV_ITEMS, ...DropdownMenuItems];
+export default function FullscreenMenu({
+  isOpen,
+  onClose,
+  navItems,
+  menuItems,
+  socials,
+}: Props) {
+  // Mobile menu = main nav (same as desktop header) + fullscreen menu links (same as desktop overlay).
+  const MOBILE_MENU_ITEMS: NavItem[] = [...navItems, ...menuItems];
 
-export default function FullscreenMenu({ isOpen, onClose }: Props) {
   // ---- desktop (xl+) refs — unchanged behavior ----
   const desktopOverlayRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLLIElement | null)[]>([]);
@@ -133,11 +142,11 @@ export default function FullscreenMenu({ isOpen, onClose }: Props) {
         style={{ clipPath: "inset(0% 0 100% 0)" }}
       >
         <div className="relative hidden h-full w-[40%] 3xl:w-[41.93%] shrink-0 xl:block">
-          {DropdownMenuItems.map((item, i) => (
+          {menuItems.map((item, i) => (
             <Image
               key={i}
               src={item.image}
-              alt={item.label}
+              alt={item.imageAlt || item.label}
               fill
               priority={i === 0}
               className={`object-cover transition-opacity duration-500 ease-in-out pointer-events-none ${
@@ -169,7 +178,7 @@ export default function FullscreenMenu({ isOpen, onClose }: Props) {
 
           <div className="flex flex-col">
             <ul className="flex flex-col">
-              {DropdownMenuItems.map((item, i) => {
+              {menuItems.map((item, i) => {
                 const isActive = activeIndex === i;
                 return (
                   <li
@@ -225,7 +234,7 @@ export default function FullscreenMenu({ isOpen, onClose }: Props) {
             <div className="mt-100 3xl:mt-120 ml-60 3xl:ml-80 h-px w-full bg-black/10" />
 
             <div className="mt-5 ml-60 3xl:ml-80 flex items-center gap-30 mb-90 3xl:mb-[93px]">
-              {footerData.socials.map((social, i) => (
+              {socials.map((social, i) => (
                 <Link
                   key={i}
                   href={social.href}
@@ -351,7 +360,7 @@ export default function FullscreenMenu({ isOpen, onClose }: Props) {
                         </button>
                       ) : (
                         <Link
-                          href={item.href ?? "#"}
+                          href={item.href || "#"}
                           onClick={onClose}
                           className="flex w-full items-center justify-between gap-20 px-[14px] text-subtitle uppercase font-tasa font-bold sm:px-30"
                         >
@@ -393,7 +402,7 @@ export default function FullscreenMenu({ isOpen, onClose }: Props) {
           <div className="shrink-0 mt-[60px] mb-[50px]">
             <div className="h-px w-full bg-border-color" />
             <div className="flex items-center gap-[30px] px-[20px] sm:px-30 pt-5 sm:pt-40">
-              {footerData.socials.map((social, i) => (
+              {socials.map((social, i) => (
                 <motion.div
                   key={i}
                   variants={moveUpV4(0.1 * i)}
