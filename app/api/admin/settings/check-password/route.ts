@@ -48,7 +48,6 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     await connectDB();
-    console.log("first");
     const isAdmin = await verifyAdmin(request);
     if (!isAdmin) {
       return NextResponse.json(
@@ -56,12 +55,28 @@ export async function PATCH(request: NextRequest) {
         { status: 401 },
       );
     }
-    const { newPassword } = await request.json();
+    const { currentPassword, newPassword } = await request.json();
+    if (typeof newPassword !== "string" || newPassword.length < 8) {
+      return NextResponse.json(
+        { message: "New password must be at least 8 characters", success: false },
+        { status: 400 },
+      );
+    }
     const user = await Admin.findOne({});
     if (!user) {
       return NextResponse.json(
         { message: "User not found", success: false },
         { status: 404 },
+      );
+    }
+    // the current password is verified here, not only in the browser
+    if (
+      typeof currentPassword !== "string" ||
+      !(await bcrypt.compare(currentPassword, user.password))
+    ) {
+      return NextResponse.json(
+        { message: "Current password is incorrect", success: false },
+        { status: 401 },
       );
     }
     user.password = await bcrypt.hash(newPassword, 10);

@@ -1,9 +1,21 @@
 "use client";
 
+
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
+import AdminVisitLink from "@/app/components/admin/common/AdminVisitLink";
+import AdminPageActions from "@/app/components/admin/common/AdminPageActions";
+import AdminSubmitButton from "@/app/components/admin/common/AdminSubmitButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
+import {
+  AdminField,
+  AdminFieldGrid,
+  AdminSectionBody,
+  AdminSubsection,
+} from "@/app/components/admin/common/AdminLayout";
+import { useUnsavedChanges } from "@/app/components/admin/common/useUnsavedChanges";
 import AdminItemContainer from "@/app/components/admin/common/AdminItemContainer";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
@@ -28,9 +40,13 @@ export default function JobEditPage() {
   const params = useParams<{ id: string }>();
   const isNew = params.id === "new";
 
-  const { register, handleSubmit, setValue, control, watch } =
+  const { register, handleSubmit, setValue, control, watch, getValues } =
     useForm<JobForm>();
+  const { isDirty, markClean, changes } = useUnsavedChanges(control, getValues);
   const [content, setContent] = useState("");
+  // editor HTML as last loaded/saved (set by TinyEditor once initialised)
+  const [savedContent, setSavedContent] = useState<string | null>(null);
+  const contentDirty = savedContent !== null && content !== savedContent;
   const [isLoading, setIsLoading] = useState(!isNew);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -76,6 +92,8 @@ export default function JobEditPage() {
       const { message } = await res.json();
       if (res.ok) {
         toast.success(message || "Job saved");
+        markClean();
+        setSavedContent(content);
         router.push("/4bm-4dm1n/careers");
       } else {
         toast.error(message || "Failed to save job");
@@ -89,110 +107,115 @@ export default function JobEditPage() {
   };
 
   useEffect(() => {
-    if (!isNew) fetchJob();
+    // baseline once the job (if editing) is in the form; a new job starts empty
+    if (isNew) markClean();
+    else fetchJob().finally(markClean);
   }, []);
 
   return (
     <div className="flex flex-col gap-5">
+      <AdminVisitLink
+        href={isNew ? null : watch("slug") ? `/careers/${watch("slug")}` : null}
+        title={watch("title") || (isNew ? "New Job" : null)}
+      />
+      <AdminLoadable loading={isLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
         <AdminItemContainer>
           <Label main>Job Details</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Title</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title">
                 <Input {...register("title")} placeholder="Job Title" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Category</Label>
+              </AdminField>
+              <AdminField label="Category">
                 <Input {...register("category")} placeholder="Category" />
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Slug</Label>
-              <div className="flex gap-3">
-                <Input {...register("slug")} placeholder="job-slug" />{" "}
-                <Button
-                addItem
-                  onClick={() =>
-                    setValue(
-                      "slug",
-                      watch("title").toLowerCase().replace(/\s+/g, "-"),
-                    )
-                  }
-                  type="button"
-                >
-                  Generate
-                </Button>
-              </div>
-            </div>
-          </div>
-        </AdminItemContainer>
-
-        <AdminItemContainer>
-          <Label main>Specs</Label>
-          <div className="p-5 grid grid-cols-3 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Location</Label>
-              <Input
-                {...register("specs.location")}
-                placeholder="Kochi, Kerala"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Experience</Label>
-              <Input
-                {...register("specs.experience")}
-                placeholder="2-4 years"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Type</Label>
-              <Input {...register("specs.type")} placeholder="Full Time" />
-            </div>
-          </div>
+              </AdminField>
+              <AdminField label="Slug" full>
+                <div className="flex gap-2">
+                  <Input {...register("slug")} placeholder="job-slug" />
+                  <Button
+                    addItem
+                    onClick={() =>
+                      setValue(
+                        "slug",
+                        watch("title").toLowerCase().replace(/\s+/g, "-"),
+                      )
+                    }
+                    type="button"
+                  >
+                    Generate
+                  </Button>
+                </div>
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Specs">
+              <AdminFieldGrid cols={3}>
+                <AdminField label="Location">
+                  <Input
+                    {...register("specs.location")}
+                    placeholder="Kochi, Kerala"
+                  />
+                </AdminField>
+                <AdminField label="Experience">
+                  <Input
+                    {...register("specs.experience")}
+                    placeholder="2-4 years"
+                  />
+                </AdminField>
+                <AdminField label="Type">
+                  <Input {...register("specs.type")} placeholder="Full Time" />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Content</Label>
-          <div className="p-5">
+          <AdminSectionBody>
             <TinyEditor
               newsContent={content}
               setNewsContent={setContent}
               isLoading={isLoading}
+              onReady={setSavedContent}
             />
-          </div>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* SEO */}
         <AdminItemContainer>
           <Label main>SEO</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Meta Title</Label>
-            <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
-            <Label className="font-bold">Meta Description</Label>
-            <Input
-              {...register("seo.metaDescription")}
-              placeholder="Meta Description"
-            />
-            <Label className="font-bold">Script</Label>
-            <Textarea
-              {...register("seo.script")}
-              placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
-            />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid cols={1}>
+              <AdminField label="Meta Title">
+                <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
+              </AdminField>
+              <AdminField label="Meta Description">
+                <Input
+                  {...register("seo.metaDescription")}
+                  placeholder="Meta Description"
+                />
+              </AdminField>
+              <AdminField label="Script" full>
+                <Textarea
+                  {...register("seo.script")}
+                  placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
+                />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
-        <div className="fixed top-4 right-8 z-50">
-          <Button
-            type="submit"
-            disabled={isSaving}
-            className="cursor-pointer border-2 border-white hover:text-white text-[14px] shadow-lg"
-          >
-            {isSaving ? "Saving..." : "Save Job"}
-          </Button>
-        </div>
+        <AdminPageActions
+          isDirty={isDirty || contentDirty}
+          changes={
+            contentDirty ? [...changes, { section: "Content", fields: [] }] : changes
+          }
+        >
+          <AdminSubmitButton saving={isSaving} label="Save Job" />
+        </AdminPageActions>
       </form>
+      </AdminLoadable>
     </div>
   );
 }
