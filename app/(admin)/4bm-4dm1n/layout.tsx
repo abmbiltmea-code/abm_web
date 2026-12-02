@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description: "ABM",
 };
 
+
 export default function RootLayout({
   children,
 }: Readonly<{
