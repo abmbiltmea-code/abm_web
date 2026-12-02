@@ -12,6 +12,7 @@ import { moveUpV2 } from "../../animations/motionVariants";
 import { SecondSection } from "@/app/types/careers";
 
 export default function WhyJoinUs({ data }: { data: SecondSection }) {
+  const title = data.title || "Why Join Us";
   const [activeIndex, setActiveIndex] = useState(0);
   const [baseImage, setBaseImage] = useState(data.items[0].image);
   const active = data.items[activeIndex];
@@ -20,7 +21,7 @@ export default function WhyJoinUs({ data }: { data: SecondSection }) {
     <section className="bg-cream-background py-120 3xl:py-140 overflow-hidden">
       <div className="container">
         <div className="lg:hidden">
-          <SectionTitle title="Why Join Us" className="mb-50" />
+          <SectionTitle title={title} className="mb-50" />
           <Swiper
             modules={[Autoplay]}
             speed={700}
@@ -91,7 +92,7 @@ export default function WhyJoinUs({ data }: { data: SecondSection }) {
           </div>
           {/* Right: Accordion */}
           <div className="w-full lg:w-[50%]">
-            <SectionTitle title="Why Join Us" className="mb-50" />
+            <SectionTitle title={title} className="mb-50" />
             <div className="flex flex-col">
               {data.items.map((item, index) => {
                 const isActive = index === activeIndex;

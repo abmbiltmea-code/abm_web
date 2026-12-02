@@ -9,11 +9,11 @@ import { moveUpV2 } from "../../animations/motionVariants";
 import AnimatedCounter from "../../animations/AnimatedCounter";
 import AnimatedDivider from "../../animations/AnimatedDivider";
 import { AnimatePresence, motion } from "framer-motion";
-import { GetGalleryResult } from "@/app/types/gallery";
+import { GalleryImage, GetGalleryResult } from "@/app/types/gallery";
 
 const MAX_AVATARS = 3;
 
-function AvatarStack({ images }: { images: string[] }) {
+function AvatarStack({ images }: { images: GalleryImage[] }) {
   const rest = images.slice(1);
   if (rest.length === 0) return null;
 
@@ -24,13 +24,14 @@ function AvatarStack({ images }: { images: string[] }) {
   return (
     <div className="flex items-center gap-[5px] rounded-[10px] border border-white/20 bg-white/20 h-[36px] px-2.5 sm:px-[11.5px] w-fit">
       <div className="flex space-x-[-10px]">
-        {visible.map((src, i) => (
+        {visible.map((img, i) => (
           <div
-            key={src + i}
+            key={img.url + i}
             className="relative h-5 w-5 sm:h-6 sm:w-6 overflow-hidden rounded-full border border-white"
           >
+            {/* Decorative "+N more" preview: alt intentionally empty */}
             <Image
-              src={src}
+              src={img.url}
               alt=""
               fill
               className="object-cover pointer-events-none select-none"
@@ -53,7 +54,7 @@ function GalleryCard({
   onOpen,
 }: {
   title: string;
-  images: string[];
+  images: GalleryImage[];
   onOpen: () => void;
 }) {
   const isClickable = images.length > 1;
@@ -66,8 +67,8 @@ function GalleryCard({
       }`}
     >
       <Image
-        src={images[0]}
-        alt={title}
+        src={images[0].url}
+        alt={images[0].alt || title}
         fill
         className="object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none select-none"
       />
@@ -107,23 +108,25 @@ export function NoData() {
 
 export default function GalleryShowcase({ data }: { data: GetGalleryResult }) {
   const [activeTab, setActiveTab] = useState(data.categories[0]?.title ?? "");
-  const [lightboxImages, setLightboxImages] = useState<string[] | null>(null);
+  const [lightboxImages, setLightboxImages] = useState<GalleryImage[] | null>(
+    null,
+  );
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeCardTitle, setActiveCardTitle] = useState<string | null>(null);
 
   const groupedByCategory = useMemo(() => {
-    const map = new Map<string, { title: string; images: string[] }[]>();
+    const map = new Map<string, { title: string; images: GalleryImage[] }[]>();
 
     for (const item of data.items) {
       const categoryTitle = item.category?.title;
       if (!categoryTitle) continue;
 
-      const urls = item.images
-        .map((img) => img.url)
-        .filter(Boolean) as string[];
+      const images = item.images
+        .filter((img) => img.url)
+        .map((img) => ({ url: img.url, alt: img.alt ?? "" }));
 
       if (!map.has(categoryTitle)) map.set(categoryTitle, []);
-      map.get(categoryTitle)!.push({ title: item.title ?? "", images: urls });
+      map.get(categoryTitle)!.push({ title: item.title ?? "", images });
     }
 
     return map;
@@ -134,7 +137,9 @@ export default function GalleryShowcase({ data }: { data: GetGalleryResult }) {
   return (
     <section className="container pt-[29px] md:pt-80 3xl:pt-[83px] pb-[60px] md:pb-120 3xl:pb-150">
       <div className="relative w-full flex flex-col lg:flex-row gap-[40px] mb-[30px] sm:mb-90 3xl:mb-[94px]">
-        <SectionLabel title="Gallery Showcase" />
+        <SectionLabel
+          title={data.gallery.firstSection?.sectionLabel || "Gallery Showcase"}
+        />
 
         <div className="lg:absolute lg:left-[33.8%] lg:translate-x-[-10] flex items-center gap-[30px] sm:gap-80 relative">
           <AnimatedDivider className="border-border-color absolute bottom-0 left-0 w-full" />

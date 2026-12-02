@@ -31,7 +31,7 @@ export default function PurposeSection({ data }: { data: ThirdSection }) {
               <div className="shrink-0">
                 <Image
                   src={item.icon || "/assets/images/placeholder.png"}
-                  alt={item.title}
+                  alt={item.iconAlt || item.title}
                   width={i === 0 ? 100 : 119}
                   height={100}
                   className={

@@ -9,9 +9,16 @@ import CareerEnquiry from "@/app/models/CareerEnquiry";
 import connectDB from "../../mongodb";
 import { getToEmail } from "@/lib/services/getToMail.service";
 import { uploadToDropbox } from "@/lib/connectDropbox";
+import { RECAPTCHA_FAILED_MESSAGE, verifyRecaptcha } from "@/lib/recaptcha";
 
 export async function sendCareerApplicationAction(formData: FormData) {
   try {
+    // Verify before anything else, so bots can't upload files to Dropbox.
+    const recaptchaToken = formData.get("recaptchaToken") as string | null;
+    if (!(await verifyRecaptcha(recaptchaToken))) {
+      return { success: false, message: RECAPTCHA_FAILED_MESSAGE };
+    }
+
     const firstName = formData.get("firstName") as string;
     const secondName = formData.get("secondName") as string;
     const phoneNumber = formData.get("phoneNumber") as string;

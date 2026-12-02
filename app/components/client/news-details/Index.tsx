@@ -6,7 +6,7 @@ const Index = ({ data }: { data: GetNewsResult["detail"] }) => {
   return (
     <>
       <Main data={data} />
-      <InnerCta data={data.cta} email />
+      {!data.cta?.isHidden && <InnerCta data={data.cta} email />}
     </>
   );
 };

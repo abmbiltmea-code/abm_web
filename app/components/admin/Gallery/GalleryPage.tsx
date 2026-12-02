@@ -280,7 +280,15 @@ export default function GalleryDetail() {
       >
         {/* Banner Section */}
         <AdminItemContainer>
-          <Label main>Banner Section</Label>
+          <Label
+            main
+            isHidden={watch("bannerSection.isHidden")}
+            onToggleHidden={() =>
+              setValue("bannerSection.isHidden", !watch("bannerSection.isHidden"))
+            }
+          >
+            Banner Section
+          </Label>
           <div className="p-5 flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">

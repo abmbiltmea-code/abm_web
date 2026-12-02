@@ -39,6 +39,7 @@ const newsSchema = new mongoose.Schema({
         seo: {
           metaTitle: { type: String },
           metaDescription: { type: String },
+          script: { type: String },
         },
         category: { type: mongoose.Schema.Types.ObjectId },
         date: { type: Date },
@@ -46,6 +47,7 @@ const newsSchema = new mongoose.Schema({
         thumbImageAlt: { type: String },
         content: { type: String },
         cta: {
+          isHidden: { type: Boolean, default: false },
           title: { type: String },
           image: { type: String },
           imageAlt: { type: String },

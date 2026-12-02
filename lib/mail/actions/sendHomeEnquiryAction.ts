@@ -12,9 +12,17 @@ import {
 import HomeEnquiry from "@/app/models/HomeEnquiry";
 import { getToEmail } from "@/lib/services/getToMail.service";
 import connectDB from "@/lib/mongodb";
+import { RECAPTCHA_FAILED_MESSAGE, verifyRecaptcha } from "@/lib/recaptcha";
 
-export async function sendHomeEnquiryAction(data: HomeEnquiryFormValues) {
+export async function sendHomeEnquiryAction(
+  data: HomeEnquiryFormValues,
+  recaptchaToken: string,
+) {
   try {
+    if (!(await verifyRecaptcha(recaptchaToken))) {
+      return { success: false, message: RECAPTCHA_FAILED_MESSAGE };
+    }
+
     const parsed = homeEnquiryFormSchema.safeParse(data);
     if (!parsed.success) {
       return {

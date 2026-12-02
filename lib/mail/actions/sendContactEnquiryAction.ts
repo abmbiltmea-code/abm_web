@@ -12,9 +12,17 @@ import {
 import ContactEnquiry from "@/app/models/ContactEnquiry";
 import { getToEmail } from "../../services/getToMail.service";
 import connectDB from "../../mongodb";
+import { RECAPTCHA_FAILED_MESSAGE, verifyRecaptcha } from "@/lib/recaptcha";
 
-export async function sendContactEnquiryAction(data: LetsConnectFormValues) {
+export async function sendContactEnquiryAction(
+  data: LetsConnectFormValues,
+  recaptchaToken: string,
+) {
   try {
+    if (!(await verifyRecaptcha(recaptchaToken))) {
+      return { success: false, message: RECAPTCHA_FAILED_MESSAGE };
+    }
+
     const parsed = letsConnectFormSchema.safeParse(data);
     if (!parsed.success) {
       return {

@@ -35,15 +35,21 @@ export default function LetsConnectForm() {
   });
 
   const onSubmit = async (data: LetsConnectFormValues) => {
-    if (!recaptchaRef.current?.getValue()) {
+    const recaptchaToken = recaptchaRef.current?.getValue();
+    if (!recaptchaToken) {
       toast.error("Please complete the captcha verification");
       return;
     }
     setIsSubmitting(true);
     try {
-      await sendContactEnquiryAction(data);
-      toast.success("Enquiry sent successfully!");
-      reset();
+      const res = await sendContactEnquiryAction(data, recaptchaToken);
+      if (res.success) {
+        toast.success("Enquiry sent successfully!");
+        reset();
+      } else {
+        toast.error(res.message);
+      }
+      // Tokens are single-use: always reset so the user can verify again.
       recaptchaRef.current?.reset();
     } catch (err) {
       toast.error("Something went wrong. Please try again.");

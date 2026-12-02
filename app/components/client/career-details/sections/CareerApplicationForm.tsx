@@ -59,12 +59,14 @@ export default function CareerApplicationForm({
   const cvFileName = cvFileList?.[0]?.name;
 
   const onSubmit = async (data: CareerApplicationFormValues) => {
-    if (!recaptchaRef.current?.getValue()) {
+    const recaptchaToken = recaptchaRef.current?.getValue();
+    if (!recaptchaToken) {
       toast.error("Please complete the captcha verification");
       return;
     }
 
     const formData = new FormData();
+    formData.append("recaptchaToken", recaptchaToken);
     formData.append("firstName", data.firstName);
     formData.append("secondName", data.secondName);
     formData.append("phoneNumber", data.phoneNumber);

@@ -54,8 +54,8 @@ const Settings = () => {
       const response = await fetch("/api/admin/tags");
       if (response.ok) {
         const data = await response.json();
-        setValue("headerScript", data.tag.headerScript);
-        setValue("bodyScript", data.tag.bodyScript);
+        setValue("headerScript", data.tag?.headerScript ?? "");
+        setValue("bodyScript", data.tag?.bodyScript ?? "");
       } else {
         const data = await response.json();
         toast.error(data.message);
@@ -177,11 +177,21 @@ const Settings = () => {
             <div className="space-y-4">
               <Label className="">Header Script</Label>
               <Textarea {...register("headerScript")}></Textarea>
+              <p className="text-xs text-black/50">
+                Added inside &lt;head&gt; on every public page. Paste snippets
+                as provided (e.g. Google Analytics, Tag Manager, Search Console
+                verification). Supports &lt;script&gt;, &lt;noscript&gt;,
+                &lt;meta&gt;, &lt;link&gt; and &lt;style&gt; tags.
+              </p>
             </div>
 
             <div className="space-y-4">
               <Label className="">Body Script</Label>
               <Textarea {...register("bodyScript")}></Textarea>
+              <p className="text-xs text-black/50">
+                Added right after the opening &lt;body&gt; tag on every public
+                page (e.g. the Google Tag Manager &lt;noscript&gt; snippet).
+              </p>
             </div>
             <div className="flex justify-center">
               <Button

@@ -91,7 +91,7 @@ export default function SafetySection({data}: {data: FourthSection}) {
                   <div className="shrink-0 box-size rounded-[5px] bg-primary flex items-center justify-center">
                     <Image
                       src={item.icon || "/assets/images/placeholder.png"}
-                      alt="safety icon"
+                      alt={item.iconAlt || ""}
                       width={40}
                       height={40}
                       className="h-[20px] md:h-[24px] lg:h-[28px] xl:h-[32px] 3xl:h-[40px] w-auto pointer-events-none select-none"

@@ -12,12 +12,36 @@ const Standards = ({
   standards: ThirdSection;
   ctaData2: FourthSection;
 }) => {
+  const showStandards = !standards?.isHidden;
+  const showCta = !ctaData2?.isHidden;
+
+  if (!showStandards && !showCta) return null;
+
+  // Only the CTA is visible: render it standalone.
+  if (!showStandards) {
+    return (
+      <div className="container pb-[60px] md:pb-120 3xl:pb-150">
+        <InnerCtaSecondary
+          title={ctaData2.title}
+          maxTitleWidth="max-w-[30ch]"
+          btnText={ctaData2.button.text}
+          btnLink={ctaData2.button.link}
+        />
+      </div>
+    );
+  }
+
   return (
     <>
       <section className="relative pb-[60px] md:pb-120 3xl:pb-150 pt-120 3xl:pt-140">
-        <div className="bg-cream-background absolute inset-0 h-full lg:h-[66%]" />
+        <div
+          className={`bg-cream-background absolute inset-0 h-full ${showCta ? "lg:h-[66%]" : ""}`}
+        />
         <div className="relative container">
-          <SectionTitle title="Compliance & Standards" className="mb-50" />
+          <SectionTitle
+            title={standards.title || "Compliance & Standards"}
+            className="mb-50"
+          />
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-x-[14px] gap-y-[30px] sm:gap-20">
             {standards.items.map((standard, index) => (
               <Reveal
@@ -28,7 +52,7 @@ const Standards = ({
                 <div className="box-size bg-primary rounded-[5px] flex items-center justify-center">
                   <Image
                     src={standard.icon || "/assets/images/placeholder.png"}
-                    alt={standard.title}
+                    alt={standard.iconAlt || standard.title}
                     width={40}
                     height={40}
                     className="pointer-events-none h-5 md:h-6 xl:h-[34px] 3xl:h-[40px] w-auto"
@@ -39,24 +63,28 @@ const Standards = ({
             ))}
           </div>
 
-          <div className="hidden lg:block mt-100">
-            <InnerCtaSecondary
-              title={ctaData2.title}
-              maxTitleWidth="max-w-[30ch]"
-              btnText={ctaData2.button.text}
-              btnLink={ctaData2.button.link}
-            />
-          </div>
+          {showCta && (
+            <div className="hidden lg:block mt-100">
+              <InnerCtaSecondary
+                title={ctaData2.title}
+                maxTitleWidth="max-w-[30ch]"
+                btnText={ctaData2.button.text}
+                btnLink={ctaData2.button.link}
+              />
+            </div>
+          )}
         </div>
       </section>
-      <div className="lg:hidden container py-[60px]">
-        <InnerCtaSecondary
-          title={ctaData2.title}
-          maxTitleWidth="max-w-[35ch]"
-          btnText={ctaData2.button.text}
-          btnLink={ctaData2.button.link}
-        />
-      </div>
+      {showCta && (
+        <div className="lg:hidden container py-[60px]">
+          <InnerCtaSecondary
+            title={ctaData2.title}
+            maxTitleWidth="max-w-[35ch]"
+            btnText={ctaData2.button.text}
+            btnLink={ctaData2.button.link}
+          />
+        </div>
+      )}
     </>
   );
 };

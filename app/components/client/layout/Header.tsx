@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { gsap } from "gsap";
-import { NAV_ITEMS } from "./data";
+import type { HeaderData, LinkItem } from "@/app/types/common";
 import { usePathname } from "next/navigation";
 import { useHeaderLocked } from "@/lib/headerLock";
 import DropdownMenu from "./DropDownMenu";
@@ -37,7 +37,13 @@ function isNavItemActive(
   );
 }
 
-export default function Header() {
+export default function Header({
+  data,
+  socials,
+}: {
+  data: HeaderData;
+  socials: LinkItem[];
+}) {
   const headerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
@@ -85,7 +91,7 @@ export default function Header() {
     };
   }, []);
 
-  const openItem = NAV_ITEMS.find((i) => i.label === openLabel);
+  const openItem = data.navItems.find((i) => i.label === openLabel);
 
   const surfaceBg = isDetail ? "bg-cream-background" : "bg-white/75";
   const surfaceShadow = isScrolled
@@ -194,8 +200,8 @@ export default function Header() {
           >
             <Link href="/">
               <Image
-                src="/assets/images/logos/header-logo.png"
-                alt="ABM Logo"
+                src={data.logo}
+                alt={data.logoAlt}
                 width={1300}
                 height={270}
                 className="object-contain h-[36.15px] xl:h-11 2xl:h-[55px] 3xl:h-[66px] w-auto pointer-events-none"
@@ -203,7 +209,7 @@ export default function Header() {
             </Link>
           </div>
           <nav className="hidden xl:flex items-center gap-8 3xl:gap-70 pt-[2px]">
-            {NAV_ITEMS.map((item, index) => {
+            {data.navItems.map((item, index) => {
               const isActive = isNavItemActive(pathname, item);
               const hasSubItems = !!item.subItems?.length;
               const isOpen = openLabel === item.label;
@@ -287,7 +293,13 @@ export default function Header() {
           </motion.div>
         )}
       </AnimatePresence>
-      <DropdownMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+      <DropdownMenu
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        navItems={data.navItems}
+        menuItems={data.menuItems}
+        socials={socials}
+      />
     </div>
   );
 }

@@ -21,7 +21,7 @@ interface Category {
 interface NewsItemForm {
   title: string;
   slug: string;
-  seo: { metaTitle: string; metaDescription: string };
+  seo: { metaTitle: string; metaDescription: string; script: string };
   category: string;
   date: string;
   thumbImage: string;
@@ -72,6 +72,7 @@ export default function NewsItemDetail() {
       setValue("slug", data.slug);
       setValue("seo.metaTitle", data.seo?.metaTitle || "");
       setValue("seo.metaDescription", data.seo?.metaDescription || "");
+      setValue("seo.script", data.seo?.script || "");
       setValue("category", data.category || "");
       setValue(
         "date",
@@ -80,6 +81,7 @@ export default function NewsItemDetail() {
       setValue("thumbImage", data.thumbImage);
       setValue("thumbImageAlt", data.thumbImageAlt);
       setContent(data.content || "");
+      setValue("cta.isHidden", data.cta?.isHidden ?? false);
       setValue("cta.title", data.cta?.title || "");
       setValue("cta.description", data.cta?.description || "");
       setValue("cta.image", data.cta?.image || "");
@@ -255,6 +257,11 @@ export default function NewsItemDetail() {
             <Input
               {...register("seo.metaDescription")}
               placeholder="Meta Description"
+            />
+            <Label className="font-bold">Script</Label>
+            <Textarea
+              {...register("seo.script")}
+              placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
             />
           </div>
         </AdminItemContainer>

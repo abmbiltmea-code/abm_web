@@ -21,6 +21,7 @@ import {
   Layers,
   Route,
   LayoutDashboard,
+  PanelsTopLeft,
 } from "lucide-react";
 
 const AdminNavbar = () => {
@@ -36,6 +37,7 @@ const AdminNavbar = () => {
     children?: { name: string; href: string }[];
   }[] = [
     { name: "Dashboard", href: "/4bm-4dm1n", icon: LayoutDashboard, exact: true },
+    { group: "Common", name: "Header & Footer", href: "/4bm-4dm1n/common", icon: PanelsTopLeft },
     { group: "Pages", name: "Home", href: "/4bm-4dm1n/home", icon: Home },
     { name: "About", href: "/4bm-4dm1n/about", icon: Info },
     { name: "Team", href: "/4bm-4dm1n/team", icon: Users },
@@ -49,7 +51,7 @@ const AdminNavbar = () => {
       hasChild: true,
       children: [
         { name: "Main Page", href: "/4bm-4dm1n/contact" },
-        { name: "Enquiries", href: "/4bm-4dm1n/contact/enquiry" },
+        // { name: "Enquiries", href: "/4bm-4dm1n/contact/enquiry" },
       ],
     },
     { group: "Content", name: "News", href: "/4bm-4dm1n/news", icon: Newspaper },
