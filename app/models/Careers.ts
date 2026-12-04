@@ -52,6 +52,7 @@ const careersSchema = new mongoose.Schema({
           seo: {
             metaTitle: { type: String },
             metaDescription: { type: String },
+            script: { type: String },
           },
           specs: {
             location: { type: String },

@@ -1,8 +1,12 @@
 "use client";
 
+
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
+import AdminVisitLink from "@/app/components/admin/common/AdminVisitLink";
+import AdminPageActions from "@/app/components/admin/common/AdminPageActions";
+import AdminSubmitButton from "@/app/components/admin/common/AdminSubmitButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Controller, useForm } from "react-hook-form";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,7 +14,13 @@ import AdminItemContainer from "@/app/components/admin/common/AdminItemContainer
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { RiArrowLeftLine } from "react-icons/ri";
+import {
+  AdminField,
+  AdminFieldGrid,
+  AdminSectionBody,
+  AdminSubsection,
+} from "@/app/components/admin/common/AdminLayout";
+import { useUnsavedChanges } from "@/app/components/admin/common/useUnsavedChanges";
 
 interface SectorForm {
   isHidden: boolean;
@@ -38,9 +48,11 @@ export default function SectorItemDetail() {
   const params = useParams<{ id: string }>();
   const isNew = params.id === "new";
 
-  const { register, handleSubmit, setValue, control, watch } =
+  const { register, handleSubmit, setValue, control, watch, getValues } =
     useForm<SectorForm>();
+  const { isDirty, markClean, changes } = useUnsavedChanges(control, getValues);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPageLoading, setIsPageLoading] = useState(!isNew);
 
   const fetchSector = async () => {
     try {
@@ -85,6 +97,7 @@ export default function SectorItemDetail() {
       const { message } = await res.json();
       if (res.ok) {
         toast.success(message || "Sector saved");
+        markClean();
         router.push("/4bm-4dm1n/sectors");
       } else {
         toast.error(message || "Failed to save sector");
@@ -98,66 +111,81 @@ export default function SectorItemDetail() {
   };
 
   useEffect(() => {
-    if (!isNew) fetchSector();
+    if (isNew) {
+      markClean();
+      return;
+    }
+    fetchSector().finally(() => {
+      setIsPageLoading(false);
+      markClean();
+    });
   }, []);
 
   return (
     <div className="flex flex-col gap-5">
+      <AdminVisitLink
+        href={isNew ? null : "/sectors"}
+        title={watch("title") || (isNew ? "New Sector" : null)}
+      />
+      <AdminLoadable loading={isPageLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <AdminItemContainer>
+        <AdminItemContainer defaultOpen>
           <Label main>Sector Details</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Thumbnail</Label>
-                <Controller
-                  name="thumbnail"
-                  control={control}
-                  render={({ field }) => (
-                    <ImageUploader
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-                <Label className="font-bold">Thumbnail Alt</Label>
-                <Input
-                  {...register("thumbnailAlt")}
-                  placeholder="Thumbnail Alt"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Title</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
                 <Input {...register("title")} placeholder="Sector Title" />
-                <Label className="font-bold">Description</Label>
+              </AdminField>
+              <AdminField label="Description" full>
                 <Textarea
                   {...register("description")}
                   placeholder="Description"
                 />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Button Text</Label>
-                <Input {...register("button.text")} placeholder="Learn More" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Button Link</Label>
-                <Input
-                  {...register("button.link")}
-                  placeholder="/projects?sector=Residential"
-                />
-              </div>
-            </div>
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Thumbnail">
+              <AdminFieldGrid>
+                <AdminField label="Thumbnail">
+                  <Controller
+                    name="thumbnail"
+                    control={control}
+                    render={({ field }) => (
+                      <ImageUploader
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Thumbnail Alt">
+                  <Input
+                    {...register("thumbnailAlt")}
+                    placeholder="Thumbnail Alt"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+            <AdminSubsection title="Button">
+              <AdminFieldGrid>
+                <AdminField label="Button Text">
+                  <Input {...register("button.text")} placeholder="Learn More" />
+                </AdminField>
+                <AdminField label="Button Link">
+                  <Input
+                    {...register("button.link")}
+                    placeholder="/projects?sector=Residential"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Home Page Sector Section</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Home Page Image</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Home Page Image">
                 <Controller
                   name="homePageImage"
                   control={control}
@@ -168,65 +196,64 @@ export default function SectorItemDetail() {
                     />
                   )}
                 />
-                <Label className="font-bold">Image Alt</Label>
-                <Input
-                  {...register("homePageImageAlt")}
-                  placeholder="Image Alt"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Home Page Icon</Label>
+              </AdminField>
+              <AdminField label="Home Page Icon">
                 <Controller
                   name="homePageIcon"
                   control={control}
                   render={({ field }) => (
                     <ImageUploader
+                      isLogo
+                      previewBg="dark"
                       value={field.value}
                       onChange={field.onChange}
                     />
                   )}
                 />
-                <Label className="font-bold">Icon Alt</Label>
+              </AdminField>
+              <AdminField label="Image Alt">
+                <Input
+                  {...register("homePageImageAlt")}
+                  placeholder="Image Alt"
+                />
+              </AdminField>
+              <AdminField label="Icon Alt">
                 <Input
                   {...register("homePageIconAlt")}
                   placeholder="Icon Alt"
                 />
-              </div>
-            </div>
-            <Label className="font-bold">Home Page Description</Label>
-            <Textarea
-              {...register("homePageDescription")}
-              placeholder="Description shown on homepage"
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Home Page Button Text</Label>
-                <Input
-                  {...register("homePageButton.text")}
-                  placeholder="Explore"
+              </AdminField>
+              <AdminField label="Home Page Description" full>
+                <Textarea
+                  {...register("homePageDescription")}
+                  placeholder="Description shown on homepage"
                 />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Home Page Button Link</Label>
-                <Input
-                  {...register("homePageButton.link")}
-                  placeholder="/projects?sector=Residential"
-                />
-              </div>
-            </div>
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Home Page Button">
+              <AdminFieldGrid>
+                <AdminField label="Button Text">
+                  <Input
+                    {...register("homePageButton.text")}
+                    placeholder="Explore"
+                  />
+                </AdminField>
+                <AdminField label="Button Link">
+                  <Input
+                    {...register("homePageButton.link")}
+                    placeholder="/projects?sector=Residential"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
-        <div className="fixed top-4 right-8 z-50">
-          <Button
-            type="submit"
-            disabled={isSaving}
-            className="cursor-pointer border-2 border-white hover:text-white text-[14px] shadow-lg"
-          >
-            {isSaving ? "Saving..." : "Save Sector"}
-          </Button>
-        </div>
+        <AdminPageActions isDirty={isDirty} changes={changes}>
+          <AdminSubmitButton saving={isSaving} label="Save Sector" />
+        </AdminPageActions>
       </form>
+      </AdminLoadable>
     </div>
   );
 }

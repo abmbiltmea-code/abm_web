@@ -1,0 +1,134 @@
+/* TinyMCE in the CMS: editor chrome and dialogs restyled to match the admin console.
+   Tiny injects its skin at runtime, so some rules need !important to win. */
+
+/* editor frame */
+.abm-tiny .tox-tinymce {
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.abm-tiny .tox-tinymce.tox-edit-focus {
+  border-color: rgba(0, 0, 0, 0.28) !important;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
+}
+.abm-tiny .tox .tox-edit-area::before {
+  display: none !important; /* Tiny's blue focus ring */
+}
+
+/* toolbar */
+.abm-tiny .tox .tox-editor-header {
+  box-shadow: none !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+  background: #fafaf9 !important;
+  padding: 0 !important;
+}
+.abm-tiny .tox .tox-toolbar,
+.abm-tiny .tox .tox-toolbar__overflow,
+.abm-tiny .tox .tox-toolbar__primary {
+  background: #fafaf9 !important;
+}
+.abm-tiny .tox .tox-toolbar__group {
+  padding: 0 6px !important;
+}
+.abm-tiny .tox .tox-tbtn {
+  border-radius: 8px !important;
+  color: #333333 !important;
+}
+.abm-tiny .tox .tox-tbtn svg {
+  fill: #333333 !important;
+}
+.abm-tiny .tox .tox-tbtn:hover {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+.abm-tiny .tox .tox-tbtn--enabled,
+.abm-tiny .tox .tox-tbtn--enabled:hover {
+  background: rgba(227, 30, 38, 0.1) !important;
+}
+.abm-tiny .tox .tox-tbtn--enabled svg {
+  fill: #e31e26 !important;
+}
+.abm-tiny .tox .tox-tbtn--select {
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  background: #ffffff !important;
+}
+
+/* status bar */
+.abm-tiny .tox .tox-statusbar {
+  border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+  background: #fafaf9 !important;
+  color: rgba(51, 51, 51, 0.55) !important;
+}
+
+/* dialogs (Insert image, link, source code) */
+.tox .tox-dialog-wrap__backdrop {
+  background-color: rgba(10, 10, 10, 0.45) !important;
+}
+.tox .tox-dialog {
+  border-radius: 16px !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.55) !important;
+  overflow: hidden;
+}
+.tox .tox-dialog__header {
+  background: #ffffff !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07) !important;
+  padding: 16px 20px !important;
+}
+.tox .tox-dialog__title {
+  font-weight: 600 !important;
+  color: #1a1a1a !important;
+}
+.tox .tox-dialog__body-content {
+  padding: 20px !important;
+}
+.tox .tox-dialog__footer {
+  background: #f7f7f5 !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.07) !important;
+  padding: 14px 20px !important;
+}
+.tox .tox-dialog .tox-button {
+  border-radius: 9999px !important;
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+}
+.tox .tox-dialog .tox-button:not(.tox-button--secondary):not(.tox-button--icon):not(.tox-button--naked) {
+  background-color: #e31e26 !important;
+  border-color: #e31e26 !important;
+  color: #ffffff !important;
+}
+.tox .tox-dialog .tox-button:not(.tox-button--secondary):not(.tox-button--icon):not(.tox-button--naked):hover {
+  background-color: #c8161e !important;
+  border-color: #c8161e !important;
+}
+.tox .tox-dialog .tox-button--secondary {
+  background-color: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
+  color: #333333 !important;
+}
+.tox .tox-dialog .tox-button--secondary:hover {
+  background-color: #f5f5f5 !important;
+}
+.tox .tox-textfield,
+.tox .tox-textarea,
+.tox .tox-listboxfield .tox-listbox--select {
+  border-radius: 10px !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}
+.tox .tox-textfield:focus,
+.tox .tox-textarea:focus {
+  border-color: rgba(0, 0, 0, 0.4) !important;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06) !important;
+}
+.tox .tox-label {
+  color: rgba(51, 51, 51, 0.7) !important;
+}
+.tox .tox-dialog__body-nav-item--active {
+  border-bottom-color: #e31e26 !important;
+  color: #1a1a1a !important;
+}
+.tox .tox-dropzone {
+  border-radius: 10px !important;
+  border-color: rgba(0, 0, 0, 0.2) !important;
+  background: #fafaf9 !important;
+}

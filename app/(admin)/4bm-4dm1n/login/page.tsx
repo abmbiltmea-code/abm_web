@@ -85,12 +85,13 @@ export default function AdminLogin() {
         <div className="w-full max-w-[420px]">
           <div className="rounded-2xl bg-white p-8 sm:p-10 border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_48px_-24px_rgba(0,0,0,0.18)]">
             <div className="flex flex-col items-center gap-5 text-center">
+              {/* phones only: on desktop the brand panel on the left carries the logo */}
               <Image
                 src="/assets/images/logos/header-logo.png"
                 alt="ABM"
                 width={180}
                 height={90}
-                className="h-auto w-[170px]"
+                className="h-auto w-[170px] lg:hidden"
               />
               <div>
                 <h2 className="font-tasa text-[22px] font-semibold text-secondary">

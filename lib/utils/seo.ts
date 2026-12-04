@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 export interface ItemSeo {
   metaTitle?: string;
   metaDescription?: string;
+  /** Page-specific snippet, typically JSON-LD structured data. */
+  script?: string;
 }
 
 /**

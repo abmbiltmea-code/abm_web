@@ -4,6 +4,7 @@ import * as jose from "jose";
 import connectDB from "@/lib/mongodb";
 import { cookies } from "next/headers";
 import Admin from "@/app/models/Admin";
+import { getJwtSecret } from "@/lib/jwtSecret";
 
 export async function POST(request: Request) {
   try {
@@ -33,10 +34,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // Create JWT token
-    const secret = new TextEncoder().encode(
-      process.env.JWT_SECRET || "your-secret-key",
-    );
+    // Create JWT token (refuse to sign with a missing key)
+    const secret = getJwtSecret();
+    if (!secret) {
+      console.error("Login error: JWT_SECRET is not set");
+      return NextResponse.json(
+        { success: false, message: "Sign-in is not configured on the server" },
+        { status: 500 },
+      );
+    }
     const token = await new jose.SignJWT({ userId: admin._id })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
@@ -46,6 +52,7 @@ export async function POST(request: Request) {
     //set the token in the cookie
     cookieStore.set("adminToken", token, {
       httpOnly: true,
+      sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       maxAge: 24 * 60 * 60, // 1 day
     });

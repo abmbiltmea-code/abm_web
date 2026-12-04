@@ -8,14 +8,16 @@ import { GetTeamResult } from "@/app/types/team";
 const Index = ({ data }: { data: GetTeamResult["team"] }) => {
   return (
     <>
-      <InnerBanner data={data.bannerSection} />
-      <TeamHeader data={data.firstSection} />
-      <ChairmanMessage data={data.secondSection} />
-      <Team data={data.thirdSection} />
+      {!data.bannerSection?.isHidden && <InnerBanner data={data.bannerSection} />}
+      {!data.firstSection?.isHidden && <TeamHeader data={data.firstSection} />}
+      {!data.secondSection?.isHidden && (
+        <ChairmanMessage data={data.secondSection} />
+      )}
+      {!data.thirdSection?.isHidden && <Team data={data.thirdSection} />}
       {data.fifthSection && !data.fifthSection.isHidden && (
         <Team data={data.fifthSection} border={true} />
       )}
-      <InnerCta data={data.fourthSection} />
+      {!data.fourthSection?.isHidden && <InnerCta data={data.fourthSection} />}
     </>
   );
 };

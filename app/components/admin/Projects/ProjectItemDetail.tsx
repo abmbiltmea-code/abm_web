@@ -1,16 +1,30 @@
 "use client";
 
+
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
+import AdminVisitLink from "@/app/components/admin/common/AdminVisitLink";
+import AdminPageActions from "@/app/components/admin/common/AdminPageActions";
+import AdminSubmitButton from "@/app/components/admin/common/AdminSubmitButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import AdminItemContainer from "@/app/components/admin/common/AdminItemContainer";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { RiDeleteBinLine } from "react-icons/ri";
+import {
+  AdminField,
+  AdminFieldGrid,
+  AdminRepeater,
+  AdminRepeaterItem,
+  AdminSectionBody,
+  AdminSubsection,
+} from "@/app/components/admin/common/AdminLayout";
+import { useUnsavedChanges } from "@/app/components/admin/common/useUnsavedChanges";
 import TinyEditor from "../common/TinyMceEditor";
+import AdminSelect from "../common/AdminSelect";
+import { Check, Plus, Star, Wand2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 
 interface Entry {
@@ -22,7 +36,7 @@ interface ProjectItemForm {
   isHidden: boolean;
   title: string;
   slug: string;
-  seo: { metaTitle: string; metaDescription: string };
+  seo: { metaTitle: string; metaDescription: string; script: string };
   featured: boolean;
   status: string;
   location: string;
@@ -53,7 +67,7 @@ export default function ProjectItemDetail() {
   const params = useParams<{ id: string }>();
   const isNew = params.id === "new";
 
-  const { register, handleSubmit, setValue, control, watch } =
+  const { register, handleSubmit, setValue, control, watch, getValues } =
     useForm<ProjectItemForm>({
       defaultValues: {
         images: [],
@@ -79,6 +93,10 @@ export default function ProjectItemDetail() {
   } = useFieldArray({ control, name: "scopeOfWorks.items" });
 
   const [content, setContent] = useState("");
+  const [savedContent, setSavedContent] = useState<string | null>(null);
+  const contentDirty = savedContent !== null && content !== savedContent;
+  // Every form key is sent in the Save payload, so nothing is ignored.
+  const { isDirty, markClean, changes } = useUnsavedChanges(control, getValues);
   const [statuses, setStatuses] = useState<Entry[]>([]);
   const [locations, setLocations] = useState<Entry[]>([]);
   const [divisions, setDivisions] = useState<Entry[]>([]);
@@ -140,6 +158,7 @@ export default function ProjectItemDetail() {
       setValue("slug", data.slug);
       setValue("seo.metaTitle", data.seo?.metaTitle || "");
       setValue("seo.metaDescription", data.seo?.metaDescription || "");
+      setValue("seo.script", data.seo?.script || "");
       setValue("featured", data.featured ?? false);
       setValue("status", data.status || "");
       setValue("location", data.location || "");
@@ -212,6 +231,8 @@ export default function ProjectItemDetail() {
       const { message } = await res.json();
       if (res.ok) {
         toast.success(message || "Project saved");
+        markClean();
+        setSavedContent(content);
         router.push("/4bm-4dm1n/projects");
       } else {
         toast.error(message || "Failed to save project");
@@ -229,271 +250,326 @@ export default function ProjectItemDetail() {
       await fetchLookups();
       if (!isNew) await fetchProject();
     };
-    load();
+    load().then(() => markClean());
   }, []);
 
   return (
     <div className="flex flex-col gap-5">
+      <AdminVisitLink
+        href={isNew ? null : watch("slug") ? `/projects/${watch("slug")}` : null}
+        title={watch("title") || (isNew ? "New Project" : null)}
+      />
+      <AdminLoadable loading={isLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <AdminItemContainer>
+        <AdminItemContainer defaultOpen>
           <Label main>Project Details</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Title</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title">
                 <Input {...register("title")} placeholder="Project Title" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Slug</Label>
-                <div className="flex gap-3">
-                  <Input {...register("slug")} placeholder="project-slug" />
-                  <Button
+              </AdminField>
+              <AdminField label="Slug" hint="Used in the page URL: /projects/your-slug">
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-secondary/40">
+                      /projects/
+                    </span>
+                    <Input
+                      {...register("slug")}
+                      placeholder="project-slug"
+                      className="pl-[74px]"
+                    />
+                  </div>
+                  <button
                     type="button"
-                    className="bg-green-600 hover:bg-green-700"
+                    title="Generate the slug from the title"
                     onClick={() =>
                       setValue(
                         "slug",
-                        watch("title")
+                        (watch("title") || "")
                           .trim()
                           .toLowerCase()
                           .replace(/[^a-z0-9\s-]/g, "")
-                          .replace(/\s+/g, "-"),
+                          .replace(/\s+/g, "-")
+                          .replace(/-+/g, "-"),
+                        { shouldDirty: true },
                       )
                     }
+                    className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-black/[0.14] bg-white px-3.5 text-[13px] font-medium text-secondary shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-secondary hover:bg-secondary hover:text-white"
                   >
-                    Generate
-                  </Button>
+                    <Wand2 className="h-3.5 w-3.5" />
+                    From title
+                  </button>
                 </div>
-              </div>
-              <div className="flex gap-2">
-                <Label className="font-bold">Featured(Show in Home Page)</Label>
+              </AdminField>
+              <AdminField label="Featured" full>
                 <Controller
                   name="featured"
                   control={control}
                   render={({ field }) => (
-                    <Input
-                      type="checkbox"
-                      checked={field.value}
-                      onChange={(e) => field.onChange(e.target.checked)}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!!field.value}
+                      onClick={() => field.onChange(!field.value)}
                       onBlur={field.onBlur}
-                      name={field.name}
                       ref={field.ref}
-                      className="w-5 h-5"
-                    />
+                      className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border px-4 py-3 text-left transition-colors lg:max-w-[calc(50%-10px)] ${
+                        field.value
+                          ? "border-primary/30 bg-primary/[0.04]"
+                          : "border-black/[0.1] bg-[#FAFAF9] hover:border-black/20"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span
+                          className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                            field.value
+                              ? "bg-primary text-white"
+                              : "bg-black/[0.06] text-secondary/50"
+                          }`}
+                        >
+                          <Star className="h-4 w-4" fill={field.value ? "currentColor" : "none"} />
+                        </span>
+                        <span className="flex flex-col">
+                          <span className="text-[14px] font-medium text-secondary">
+                            Show on Home page
+                          </span>
+                          <span className="text-[12px] text-secondary/55">
+                            {field.value
+                              ? "Featured in the home page projects"
+                              : "Not featured on the home page"}
+                          </span>
+                        </span>
+                      </span>
+                      <span
+                        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                          field.value ? "bg-primary" : "bg-black/15"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-200 ${
+                            field.value ? "left-[22px]" : "left-0.5"
+                          }`}
+                        />
+                      </span>
+                    </button>
                   )}
                 />
-              </div>
-            </div>
+              </AdminField>
+            </AdminFieldGrid>
 
-            <div className="grid grid-cols-3 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Status</Label>
-                <select
-                  {...register("status")}
-                  className="border border-black/20 rounded-md px-3 py-2 text-sm"
-                >
-                  <option value="">Select Status</option>
-                  {statuses.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Location</Label>
-                <select
-                  {...register("location")}
-                  className="border border-black/20 rounded-md px-3 py-2 text-sm"
-                >
-                  <option value="">Select Location</option>
-                  {locations.map((l) => (
-                    <option key={l._id} value={l._id}>
-                      {l.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Division</Label>
-                <select
-                  {...register("division")}
-                  className="border border-black/20 rounded-md px-3 py-2 text-sm"
-                >
-                  <option value="">Select Division</option>
-                  {divisions.map((d) => (
-                    <option key={d._id} value={d._id}>
-                      {d.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Sector</Label>
-              <Controller
-                name="sector"
-                control={control}
-                render={({ field }) => (
-                  <div className="flex flex-wrap gap-x-6 gap-y-2 border border-black/20 rounded-md p-3">
-                    {sectors.map((s) => {
-                      const checked = field.value?.includes(s._id) ?? false;
-                      return (
-                        <label
-                          key={s._id}
-                          className="flex items-center gap-2 text-sm"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => {
-                              const next = e.target.checked
-                                ? [...(field.value || []), s._id]
-                                : (field.value || []).filter(
-                                    (id) => id !== s._id,
-                                  );
-                              field.onChange(next);
-                            }}
-                            className="w-4 h-4"
-                          />
-                          {s.title}
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-              />
-            </div>
-          </div>
+            <AdminSubsection title="Classification">
+              <AdminFieldGrid cols={3}>
+                <AdminField label="Status">
+                  <Controller
+                    name="status"
+                    control={control}
+                    render={({ field }) => (
+                      <AdminSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select status"
+                        options={statuses.map((s) => ({ value: s._id, label: s.title }))}
+                      />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Location">
+                  <Controller
+                    name="location"
+                    control={control}
+                    render={({ field }) => (
+                      <AdminSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select location"
+                        options={locations.map((l) => ({ value: l._id, label: l.title }))}
+                      />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Division">
+                  <Controller
+                    name="division"
+                    control={control}
+                    render={({ field }) => (
+                      <AdminSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select division"
+                        options={divisions.map((d) => ({ value: d._id, label: d.title }))}
+                      />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Sectors" hint="Pick one or more" full>
+                  <Controller
+                    name="sector"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="flex flex-wrap gap-2">
+                        {sectors.length === 0 && (
+                          <span className="text-[13px] text-secondary/50">No sectors yet</span>
+                        )}
+                        {sectors.map((s) => {
+                          const selected = field.value?.includes(s._id) ?? false;
+                          return (
+                            <button
+                              key={s._id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() =>
+                                field.onChange(
+                                  selected
+                                    ? (field.value || []).filter((id) => id !== s._id)
+                                    : [...(field.value || []), s._id],
+                                )
+                              }
+                              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
+                                selected
+                                  ? "border-secondary bg-secondary text-white"
+                                  : "border-black/[0.14] bg-white text-secondary/75 hover:border-black/30 hover:text-secondary"
+                              }`}
+                            >
+                              {selected ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <Plus className="h-3.5 w-3.5 opacity-60" />
+                              )}
+                              {s.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Thumbnail</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Controller
-              name="thumbImage"
-              control={control}
-              render={({ field }) => (
-                <ImageUploader value={field.value} onChange={field.onChange} />
-              )}
-            />
-            <Label className="font-bold">Thumbnail Alt</Label>
-            <Input {...register("thumbImageAlt")} placeholder="Thumbnail Alt" />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Thumbnail">
+                <Controller
+                  name="thumbImage"
+                  control={control}
+                  render={({ field }) => (
+                    <ImageUploader value={field.value} onChange={field.onChange} />
+                  )}
+                />
+              </AdminField>
+              <AdminField label="Thumbnail Alt">
+                <Input {...register("thumbImageAlt")} placeholder="Thumbnail Alt" />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Images</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                addItem
-                onClick={() => appendImage({ url: "", alt: "" })}
-              >
-                + Add Image
-              </Button>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
+          <AdminSectionBody>
+            <AdminRepeater
+              title="Gallery"
+              count={imageFields.length}
+              onAdd={() => appendImage({ url: "", alt: "" })}
+              addLabel="Add Image"
+              emptyText="No images yet."
+              cols={3}
+            >
               {imageFields.map((field, index) => (
-                <div
+                <AdminRepeaterItem
                   key={field.id}
-                  className="border border-black/10 rounded-lg p-4 flex flex-col gap-3"
+                  index={index}
+                  label="Image"
+                  onRemove={() => removeImage(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold">Image {index + 1}</Label>
-                    <Button type="button" onClick={() => removeImage(index)}>
-                      <RiDeleteBinLine size={16} />
-                    </Button>
-                  </div>
-                  <Controller
-                    name={`images.${index}.url`}
-                    control={control}
-                    render={({ field }) => (
-                      <ImageUploader
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                  <Label className="font-bold">Alt Text</Label>
-                  <Input
-                    {...register(`images.${index}.alt`)}
-                    placeholder="Image alt text"
-                  />
-                </div>
+                  <AdminField label="Image">
+                    <Controller
+                      name={`images.${index}.url`}
+                      control={control}
+                      render={({ field }) => (
+                        <ImageUploader
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </AdminField>
+                  <AdminField label="Alt Text">
+                    <Input
+                      {...register(`images.${index}.alt`)}
+                      placeholder="Image alt text"
+                    />
+                  </AdminField>
+                </AdminRepeaterItem>
               ))}
-            </div>
-          </div>
+            </AdminRepeater>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Project Info</Label>
-          <div className="p-5 grid grid-cols-4 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Client</Label>
-              <Input {...register("client")} placeholder="Client" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Consultant</Label>
-              <Input {...register("consultant")} placeholder="Consultant" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Duration</Label>
-              <Input {...register("duration")} placeholder="e.g. 18 months" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">Project Value</Label>
-              <Input {...register("projectValue")} placeholder="e.g. AED 50M" />
-            </div>
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Client">
+                <Input {...register("client")} placeholder="Client" />
+              </AdminField>
+              <AdminField label="Consultant">
+                <Input {...register("consultant")} placeholder="Consultant" />
+              </AdminField>
+              <AdminField label="Duration">
+                <Input {...register("duration")} placeholder="e.g. 18 months" />
+              </AdminField>
+              <AdminField label="Project Value">
+                <Input {...register("projectValue")} placeholder="e.g. AED 50M" />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Scope of Works</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                addItem
-                onClick={() => appendScope({ title: "" })}
-              >
-                + Add Item
-              </Button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+          <AdminSectionBody>
+            <AdminRepeater
+              title="Items"
+              count={scopeFields.length}
+              onAdd={() => appendScope({ title: "" })}
+              addLabel="Add Item"
+              cols={3}
+            >
               {scopeFields.map((field, index) => (
-                <div
+                <AdminRepeaterItem
                   key={field.id}
-                  className="border border-black/10 rounded-lg p-4 flex flex-col gap-3"
+                  index={index}
+                  label="Item"
+                  onRemove={() => removeScope(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold">Item {index + 1}</Label>
-                    <Button type="button" onClick={() => removeScope(index)}>
-                      <RiDeleteBinLine size={16} />
-                    </Button>
-                  </div>
-                  <Label className="font-bold">Title</Label>
-                  <Input
-                    {...register(`scopeOfWorks.items.${index}.title`)}
-                    placeholder="Title"
-                  />
-                </div>
+                  <AdminField label="Title">
+                    <Input
+                      {...register(`scopeOfWorks.items.${index}.title`)}
+                      placeholder="Title"
+                    />
+                  </AdminField>
+                </AdminRepeaterItem>
               ))}
-            </div>
-          </div>
+            </AdminRepeater>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
           <Label main>Content</Label>
-          <div className="p-5">
+          <AdminSectionBody>
             <TinyEditor
               newsContent={content}
               setNewsContent={setContent}
               isLoading={isLoading}
+              onReady={setSavedContent}
             />
-          </div>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         <AdminItemContainer>
@@ -506,33 +582,18 @@ export default function ProjectItemDetail() {
           >
             CTA
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Title</Label>
-            <Input {...register("cta.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("cta.description")}
-              placeholder="Description"
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Button Text</Label>
-                <Input
-                  {...register("cta.button.text")}
-                  placeholder="Button Text"
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input {...register("cta.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("cta.description")}
+                  placeholder="Description"
                 />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Button Link</Label>
-                <Input
-                  {...register("cta.button.link")}
-                  placeholder="Button Link"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Image</Label>
+              </AdminField>
+              <AdminField label="Image">
                 <Controller
                   name={`cta.image`}
                   control={control}
@@ -543,37 +604,64 @@ export default function ProjectItemDetail() {
                     />
                   )}
                 />
-                <Label className="font-bold">Image Alt</Label>
+              </AdminField>
+              <AdminField label="Image Alt">
                 <Input {...register(`cta.imageAlt`)} placeholder="Image Alt" />
-              </div>
-            </div>
-          </div>
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Button">
+              <AdminFieldGrid>
+                <AdminField label="Button Text">
+                  <Input
+                    {...register("cta.button.text")}
+                    placeholder="Button Text"
+                  />
+                </AdminField>
+                <AdminField label="Button Link">
+                  <Input
+                    {...register("cta.button.link")}
+                    placeholder="Button Link"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* SEO */}
         <AdminItemContainer>
           <Label main>SEO</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Meta Title</Label>
-            <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
-            <Label className="font-bold">Meta Description</Label>
-            <Input
-              {...register("seo.metaDescription")}
-              placeholder="Meta Description"
-            />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid cols={1}>
+              <AdminField label="Meta Title">
+                <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
+              </AdminField>
+              <AdminField label="Meta Description">
+                <Input
+                  {...register("seo.metaDescription")}
+                  placeholder="Meta Description"
+                />
+              </AdminField>
+              <AdminField label="Script" full>
+                <Textarea
+                  {...register("seo.script")}
+                  placeholder='e.g. <script type="application/ld+json">{ ... }</script>'
+                />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
-        <div className="fixed top-4 right-8 z-50">
-          <Button
-            type="submit"
-            disabled={isSaving}
-            className="cursor-pointer border-2 border-white hover:text-white text-[14px] shadow-lg"
-          >
-            {isSaving ? "Saving..." : "Save Project"}
-          </Button>
-        </div>
+        <AdminPageActions
+          isDirty={isDirty || contentDirty}
+          changes={
+            contentDirty ? [...changes, { section: "Content", fields: [] }] : changes
+          }
+        >
+          <AdminSubmitButton saving={isSaving} label="Save Project" />
+        </AdminPageActions>
       </form>
+      </AdminLoadable>
     </div>
   );
 }

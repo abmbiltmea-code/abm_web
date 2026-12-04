@@ -3,6 +3,7 @@ import Tag from "@/app/models/Tags";
 import { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/verifyAdmin";
+import { revalidateTag } from "next/cache";
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,6 +19,7 @@ export async function POST(request: NextRequest) {
       tag.headerScript = headerScript;
       tag.bodyScript = bodyScript;
       await tag.save();
+      revalidateTag("Tags", "default");
       return NextResponse.json(
         { message: "Tag updated successfully" },
         { status: 200 },
@@ -25,6 +27,7 @@ export async function POST(request: NextRequest) {
     } else {
       const tag = new Tag({ headerScript, bodyScript });
       await tag.save();
+      revalidateTag("Tags", "default");
       return NextResponse.json(
         { message: "Tag created successfully" },
         { status: 200 },

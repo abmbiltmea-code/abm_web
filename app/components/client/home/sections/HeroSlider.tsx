@@ -99,9 +99,13 @@ export default function HeroSlider({data} : {data : FirstSection} ) {
             key={i}
             className="relative h-full w-full overflow-hidden"
           >
+            {/* CSS background can't carry alt text; expose the CMS alt to screen readers instead. */}
             <div
               className="hero-bg absolute inset-0 bg-cover bg-center bg-no-repeat will-change-transform"
               style={{ backgroundImage: `url(${slide.image})` }}
+              {...(slide.imageAlt
+                ? { role: "img", "aria-label": slide.imageAlt }
+                : {})}
             />
             <div className="absolute inset-0 bg-black/10" />
             <div

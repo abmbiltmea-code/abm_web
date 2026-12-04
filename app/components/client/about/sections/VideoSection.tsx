@@ -33,6 +33,7 @@ export default function VideoSection({ data }: { data: SecondSection }) {
         <video
           ref={videoRef}
           src={data.video}
+          aria-label={data.videoAlt || undefined}
           poster={data.poster || undefined}
           controls={isPlaying}
           playsInline

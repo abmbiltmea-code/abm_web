@@ -1,16 +1,30 @@
 "use client";
 
+
+import AdminLoadable from "@/app/components/admin/common/AdminLoadable";
+import AdminPageActions from "@/app/components/admin/common/AdminPageActions";
+import AdminSubmitButton from "@/app/components/admin/common/AdminSubmitButton";
+import {
+  AdminField,
+  AdminFieldGrid,
+  AdminRepeater,
+  AdminRepeaterItem,
+  AdminSectionBody,
+  AdminSubsection,
+} from "@/app/components/admin/common/AdminLayout";
+import { useUnsavedChanges } from "@/app/components/admin/common/useUnsavedChanges";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { Textarea } from "@/components/ui/textarea";
 import AdminItemContainer from "@/app/components/admin/common/AdminItemContainer";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { RiDeleteBinLine } from "react-icons/ri";
 import TinyEditor from "../common/TinyMceEditor";
+import Link from "next/link";
+import AdminChoiceGrid from "../common/AdminChoiceGrid";
+import { ArrowUpRight, Image as ImageIcon, PencilLine, Star } from "lucide-react";
 
 interface Entry {
   _id: string;
@@ -97,13 +111,15 @@ interface HomeForm {
 }
 
 export default function HomeDetail() {
-  const { register, handleSubmit, setValue, control, watch } =
+  const { register, handleSubmit, setValue, control, watch, getValues, formState: { isSubmitting } } =
     useForm<HomeForm>({
       defaultValues: {
         thirdSection: { divisionIds: [] },
         fourthSection: { sectorIds: [] },
       },
     });
+
+  const { isDirty, markClean, changes } = useUnsavedChanges(control, getValues);
 
   const {
     fields: firstItems,
@@ -266,6 +282,7 @@ export default function HomeDetail() {
       const { message } = await res.json();
       if (res.ok) {
         toast.success(message);
+        markClean();
       } else {
         toast.error(message);
       }
@@ -275,29 +292,18 @@ export default function HomeDetail() {
     }
   };
 
-  const toggleDivisionId = (id: string) => {
-    const current = watch("thirdSection.divisionIds") || [];
-    setValue(
-      "thirdSection.divisionIds",
-      current.includes(id) ? current.filter((d) => d !== id) : [...current, id],
-    );
-  };
-
-  const toggleSectorId = (id: string) => {
-    const current = watch("fourthSection.sectorIds") || [];
-    setValue(
-      "fourthSection.sectorIds",
-      current.includes(id) ? current.filter((s) => s !== id) : [...current, id],
-    );
-  };
+  const [isPageLoading, setIsPageLoading] = useState(true);
 
   useEffect(() => {
-    fetchLookups();
-    fetchData();
+    Promise.all([fetchLookups(), fetchData()]).finally(() => {
+      setIsPageLoading(false);
+      markClean();
+    });
   }, []);
 
   return (
     <div className="flex flex-col gap-5">
+      <AdminLoadable loading={isPageLoading}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
         {/* First Section — Hero Slides */}
         <AdminItemContainer>
@@ -310,39 +316,31 @@ export default function HomeDetail() {
           >
             First Section — Hero Slides
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                addItem
-                onClick={() =>
-                  appendFirst({
-                    image: "",
-                    imageAlt: "",
-                    title: "",
-                    subTitle: "",
-                    subDescription: "",
-                  })
-                }
-              >
-                + Add Slide
-              </Button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+          <AdminSectionBody>
+            <AdminRepeater
+              title="Slides"
+              count={firstItems.length}
+              onAdd={() =>
+                appendFirst({
+                  image: "",
+                  imageAlt: "",
+                  title: "",
+                  subTitle: "",
+                  subDescription: "",
+                })
+              }
+              addLabel="Add slide"
+              cols={2}
+            >
               {firstItems.map((field, index) => (
-                <div
+                <AdminRepeaterItem
                   key={field.id}
-                  className="border border-black/10 rounded-lg p-4 flex flex-col gap-3"
+                  index={index}
+                  label="Slide"
+                  onRemove={() => removeFirst(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold">Slide {index + 1}</Label>
-                    <Button type="button" onClick={() => removeFirst(index)}>
-                      <RiDeleteBinLine size={16} />
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-bold">Image</Label>
+                  <AdminFieldGrid>
+                    <AdminField label="Image">
                       <Controller
                         name={`firstSection.items.${index}.image`}
                         control={control}
@@ -353,36 +351,38 @@ export default function HomeDetail() {
                           />
                         )}
                       />
-                      <Label className="font-bold">Image Alt</Label>
+                    </AdminField>
+                    <AdminField label="Image Alt">
                       <Input
                         {...register(`firstSection.items.${index}.imageAlt`)}
                         placeholder="Image Alt"
                       />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <Label className="font-bold">Title</Label>
+                    </AdminField>
+                    <AdminField label="Title">
                       <Input
                         {...register(`firstSection.items.${index}.title`)}
                         placeholder="Title"
                       />
-                      <Label className="font-bold">Sub Title</Label>
+                    </AdminField>
+                    <AdminField label="Sub Title">
                       <Input
                         {...register(`firstSection.items.${index}.subTitle`)}
                         placeholder="Sub Title"
                       />
-                      <Label className="font-bold">Sub Description</Label>
+                    </AdminField>
+                    <AdminField label="Sub Description" full>
                       <Textarea
                         {...register(
                           `firstSection.items.${index}.subDescription`,
                         )}
                         placeholder="Sub Description"
                       />
-                    </div>
-                  </div>
-                </div>
+                    </AdminField>
+                  </AdminFieldGrid>
+                </AdminRepeaterItem>
               ))}
-            </div>
-          </div>
+            </AdminRepeater>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Second Section — Stats */}
@@ -399,38 +399,21 @@ export default function HomeDetail() {
           >
             Second Section — Stats
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Icon</Label>
-                <Controller
-                  name="secondSection.icon"
-                  control={control}
-                  render={({ field }) => (
-                    <ImageUploader
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-                <Label className="font-bold">Icon Alt</Label>
-                <Input
-                  {...register("secondSection.iconAlt")}
-                  placeholder="Icon Alt"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Section Label</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Section Label">
                 <Input
                   {...register("secondSection.sectionLabel")}
                   placeholder="Section Label"
                 />
-                <Label className="font-bold">Title</Label>
+              </AdminField>
+              <AdminField label="Title">
                 <Input
                   {...register("secondSection.title")}
                   placeholder="Title"
                 />
-                <Label className="font-bold">Description</Label>
+              </AdminField>
+              <AdminField label="Description" full>
                 <Controller
                   name="secondSection.description"
                   control={control}
@@ -438,47 +421,67 @@ export default function HomeDetail() {
                     <TinyEditor
                       newsContent={field.value}
                       setNewsContent={field.onChange}
+                      onReady={() => {
+                        // re-baseline once the editor has normalised the loaded HTML
+                        if (!isDirty) markClean();
+                      }}
                     />
                   )}
                 />
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <Label className="font-bold">Stats</Label>
-              <Button
-                type="button"
-                addItem
-                onClick={() => appendSecond({ value: "", label: "" })}
-              >
-                + Add Stat
-              </Button>
-            </div>
-            <div className="grid grid-cols-4 gap-4">
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Icon">
+              <AdminFieldGrid>
+                <AdminField label="Icon">
+                  <Controller
+                    name="secondSection.icon"
+                    control={control}
+                    render={({ field }) => (
+                      <ImageUploader isLogo previewBg="dark"
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Icon Alt">
+                  <Input
+                    {...register("secondSection.iconAlt")}
+                    placeholder="Icon Alt"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+            <AdminRepeater
+              title="Stats"
+              count={secondItems.length}
+              onAdd={() => appendSecond({ value: "", label: "" })}
+              addLabel="Add stat"
+              cols={4}
+            >
               {secondItems.map((field, index) => (
-                <div
+                <AdminRepeaterItem
                   key={field.id}
-                  className="border border-black/10 rounded-lg p-4 flex flex-col gap-3"
+                  index={index}
+                  label="Stat"
+                  onRemove={() => removeSecond(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold">Stat {index + 1}</Label>
-                    <Button type="button" onClick={() => removeSecond(index)}>
-                      <RiDeleteBinLine size={16} />
-                    </Button>
-                  </div>
-                  <Label className="font-bold">Value</Label>
-                  <Input
-                    {...register(`secondSection.items.${index}.value`)}
-                    placeholder="e.g. 25+"
-                  />
-                  <Label className="font-bold">Label</Label>
-                  <Input
-                    {...register(`secondSection.items.${index}.label`)}
-                    placeholder="e.g. Years of Experience"
-                  />
-                </div>
+                  <AdminField label="Value">
+                    <Input
+                      {...register(`secondSection.items.${index}.value`)}
+                      placeholder="e.g. 25+"
+                    />
+                  </AdminField>
+                  <AdminField label="Label">
+                    <Input
+                      {...register(`secondSection.items.${index}.label`)}
+                      placeholder="e.g. Years of Experience"
+                    />
+                  </AdminField>
+                </AdminRepeaterItem>
               ))}
-            </div>
-          </div>
+            </AdminRepeater>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Third Section — Divisions */}
@@ -492,46 +495,37 @@ export default function HomeDetail() {
           >
             Third Section — Divisions
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Section Label</Label>
-            <Input
-              {...register("thirdSection.sectionLabel")}
-              placeholder="Section Label"
-            />
-            <Label className="font-bold">Title</Label>
-            <Input {...register("thirdSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("thirdSection.description")}
-              placeholder="Description"
-            />
-            <Label className="font-bold">Select Divisions</Label>
-            <div className="grid grid-cols-3 gap-2">
-              {divisions.length === 0 && (
-                <p className="text-sm text-black/40">No divisions found.</p>
-              )}
-              {divisions.map((division) => {
-                const selected = (
-                  watch("thirdSection.divisionIds") || []
-                ).includes(division._id);
-                return (
-                  <label
-                    key={division._id}
-                    className={`flex items-center gap-2 border rounded-md px-3 py-2 text-sm cursor-pointer ${
-                      selected ? "border-black bg-black/5" : "border-black/10"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() => toggleDivisionId(division._id)}
-                    />
-                    {division.title}
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Section Label">
+                <Input
+                  {...register("thirdSection.sectionLabel")}
+                  placeholder="Section Label"
+                />
+              </AdminField>
+              <AdminField label="Title">
+                <Input {...register("thirdSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("thirdSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection
+              title="Select Divisions"
+              description="Click to add or remove. Numbers show the order on the home page."
+            >
+              <AdminChoiceGrid
+                options={divisions.map((item) => ({ id: item._id, label: item.title }))}
+                selected={watch("thirdSection.divisionIds") || []}
+                onChange={(ids) => setValue("thirdSection.divisionIds", ids, { shouldDirty: true })}
+                ordered
+                emptyText="No divisions found."
+              />
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Fourth Section — Sectors */}
@@ -548,46 +542,36 @@ export default function HomeDetail() {
           >
             Fourth Section — Sectors
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Section Label</Label>
-            <Input
-              {...register("fourthSection.sectionLabel")}
-              placeholder="Section Label"
-            />
-            <Label className="font-bold">Title</Label>
-            <Input {...register("fourthSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("fourthSection.description")}
-              placeholder="Description"
-            />
-            <Label className="font-bold">Select Sectors</Label>
-            <div className="grid grid-cols-3 gap-2">
-              {sectors.length === 0 && (
-                <p className="text-sm text-black/40">No sectors found.</p>
-              )}
-              {sectors.map((sector) => {
-                const selected = (
-                  watch("fourthSection.sectorIds") || []
-                ).includes(sector._id);
-                return (
-                  <label
-                    key={sector._id}
-                    className={`flex items-center gap-2 border rounded-md px-3 py-2 text-sm cursor-pointer ${
-                      selected ? "border-black bg-black/5" : "border-black/10"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() => toggleSectorId(sector._id)}
-                    />
-                    {sector.title}
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Section Label">
+                <Input
+                  {...register("fourthSection.sectionLabel")}
+                  placeholder="Section Label"
+                />
+              </AdminField>
+              <AdminField label="Title">
+                <Input {...register("fourthSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("fourthSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection
+              title="Select Sectors"
+              description="Click to add or remove. They appear in the Sectors list order."
+            >
+              <AdminChoiceGrid
+                options={sectors.map((item) => ({ id: item._id, label: item.title }))}
+                selected={watch("fourthSection.sectorIds") || []}
+                onChange={(ids) => setValue("fourthSection.sectorIds", ids, { shouldDirty: true })}
+                emptyText="No sectors found."
+              />
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Fifth Section */}
@@ -601,62 +585,62 @@ export default function HomeDetail() {
           >
             Fifth Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Title</Label>
-            <Input {...register("fifthSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("fifthSection.description")}
-              placeholder="Description"
-            />
-            <div className="flex items-center justify-between">
-              <Label className="font-bold">Items</Label>
-              <Button
-                type="button"
-                addItem
-                onClick={() =>
-                  appendFifth({ icon: "", iconAlt: "", title: "" })
-                }
-              >
-                + Add Item
-              </Button>
-            </div>
-            <div className="grid grid-cols-4 gap-4">
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input {...register("fifthSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("fifthSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminRepeater
+              title="Items"
+              count={fifthItems.length}
+              onAdd={() =>
+                appendFifth({ icon: "", iconAlt: "", title: "" })
+              }
+              addLabel="Add item"
+              cols={4}
+            >
               {fifthItems.map((field, index) => (
-                <div
+                <AdminRepeaterItem
                   key={field.id}
-                  className="border border-black/10 rounded-lg p-4 flex flex-col gap-3"
+                  index={index}
+                  label="Item"
+                  onRemove={() => removeFifth(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold">Item {index + 1}</Label>
-                    <Button type="button" onClick={() => removeFifth(index)}>
-                      <RiDeleteBinLine size={16} />
-                    </Button>
-                  </div>
-                  <Controller
-                    name={`fifthSection.items.${index}.icon`}
-                    control={control}
-                    render={({ field }) => (
-                      <ImageUploader
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                  <Label className="font-bold">Icon Alt</Label>
-                  <Input
-                    {...register(`fifthSection.items.${index}.iconAlt`)}
-                    placeholder="Icon Alt"
-                  />
-                  <Label className="font-bold">Title</Label>
-                  <Input
-                    {...register(`fifthSection.items.${index}.title`)}
-                    placeholder="Title"
-                  />
-                </div>
+                  <AdminField label="Icon">
+                    <Controller
+                      name={`fifthSection.items.${index}.icon`}
+                      control={control}
+                      render={({ field }) => (
+                        <ImageUploader isLogo previewBg="dark"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </AdminField>
+                  <AdminField label="Icon Alt">
+                    <Input
+                      {...register(`fifthSection.items.${index}.iconAlt`)}
+                      placeholder="Icon Alt"
+                    />
+                  </AdminField>
+                  <AdminField label="Title">
+                    <Input
+                      {...register(`fifthSection.items.${index}.title`)}
+                      placeholder="Title"
+                    />
+                  </AdminField>
+                </AdminRepeaterItem>
               ))}
-            </div>
-          </div>
+            </AdminRepeater>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Sixth Section — Featured Projects (read-only preview) */}
@@ -670,65 +654,114 @@ export default function HomeDetail() {
           >
             Sixth Section — Featured Projects
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Section Label</Label>
-            <Input
-              {...register("sixthSection.sectionLabel")}
-              placeholder="Section Label"
-            />
-            <Label className="font-bold">Title</Label>
-            <Input {...register("sixthSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("sixthSection.description")}
-              placeholder="Description"
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Button Text</Label>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Section Label">
                 <Input
-                  {...register("sixthSection.button.text")}
-                  placeholder="Button Text"
+                  {...register("sixthSection.sectionLabel")}
+                  placeholder="Section Label"
                 />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label className="font-bold">Button Link</Label>
-                <Input
-                  {...register("sixthSection.button.link")}
-                  placeholder="/link"
+              </AdminField>
+              <AdminField label="Title">
+                <Input {...register("sixthSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("sixthSection.description")}
+                  placeholder="Description"
                 />
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label className="font-bold">
-                Currently Featured (mark projects as featured on the Projects
-                page)
-              </Label>
-              <div className="grid grid-cols-4 gap-3">
-                {featuredProjects.length === 0 && (
-                  <p className="text-sm text-black/40">
-                    No projects marked as featured yet.
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Button">
+              <AdminFieldGrid>
+                <AdminField label="Button Text">
+                  <Input
+                    {...register("sixthSection.button.text")}
+                    placeholder="Button Text"
+                  />
+                </AdminField>
+                <AdminField label="Button Link">
+                  <Input
+                    {...register("sixthSection.button.link")}
+                    placeholder="/link"
+                  />
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+            <AdminSubsection
+              title={
+                <span className="flex items-center gap-2">
+                  Currently Featured
+                  <span className="rounded-full bg-black/[0.06] px-2 py-0.5 font-sans text-[11px] font-medium tracking-normal text-secondary/60">
+                    {featuredProjects.length}
+                  </span>
+                </span>
+              }
+              description="Projects switched to Featured in Projects → Project List appear here, in list order"
+              actions={
+                <Link
+                  href="/4bm-4dm1n/projects"
+                  className="flex h-8 items-center gap-1.5 rounded-full border border-black/[0.14] bg-white px-3 text-[12.5px] font-medium text-secondary transition-colors hover:border-secondary hover:bg-secondary hover:text-white"
+                >
+                  Manage projects
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              }
+            >
+              {featuredProjects.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 bg-[#FAFAF9] px-6 py-10 text-center">
+                  <Star className="h-5 w-5 text-secondary/30" />
+                  <p className="text-[13.5px] font-medium text-secondary/70">
+                    No featured projects yet
                   </p>
-                )}
-                {featuredProjects.map((project) => (
-                  <div
-                    key={project._id}
-                    className="flex items-center gap-2 border border-black/10 rounded-md px-3 py-2"
-                  >
-                    {project.thumbImage && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={project.thumbImage}
-                        alt=""
-                        className="w-8 h-8 object-cover rounded"
-                      />
-                    )}
-                    <span className="text-sm">{project.title}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+                  <p className="max-w-[44ch] text-[12.5px] text-secondary/50">
+                    Open a project and switch on &ldquo;Show on Home page&rdquo; to feature it here.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8">
+                  {featuredProjects.map((project, index) => (
+                    <Link
+                      key={project._id}
+                      href={`/4bm-4dm1n/projects/items/${project._id}`}
+                      title="Edit project"
+                      className="group flex flex-col overflow-hidden rounded-xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-black/15 hover:shadow-[0_14px_30px_-18px_rgba(0,0,0,0.35)]"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-[#F4F4F2]">
+                        {project.thumbImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={project.thumbImage}
+                            alt=""
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-secondary/25">
+                            <ImageIcon className="h-7 w-7" />
+                          </div>
+                        )}
+                        <span className="absolute left-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-black/60 px-1 text-[10.5px] font-semibold text-white backdrop-blur-sm">
+                          {index + 1}
+                        </span>
+                        <span
+                          title="Featured"
+                          className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white"
+                        >
+                          <Star className="h-3 w-3" fill="currentColor" />
+                        </span>
+                      </div>
+                      <div className="flex items-start justify-between gap-1.5 px-2.5 py-2">
+                        <span className="line-clamp-2 text-[12px] font-medium leading-snug text-secondary">
+                          {project.title}
+                        </span>
+                        <PencilLine className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary/30 transition-colors group-hover:text-primary" />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </AdminSubsection>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Seventh Section — Logo Strip */}
@@ -745,60 +778,60 @@ export default function HomeDetail() {
           >
             Seventh Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Section Label</Label>
-            <Input
-              {...register("seventhSection.sectionLabel")}
-              placeholder="Section Label"
-            />
-            <Label className="font-bold">Title</Label>
-            <Input {...register("seventhSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("seventhSection.description")}
-              placeholder="Description"
-            />
-            <div className="flex items-center justify-between">
-              <Label className="font-bold">Images</Label>
-              <Button
-                type="button"
-                addItem
-                onClick={() => appendSeventh({ image: "", imageAlt: "" })}
-              >
-                + Add Image
-              </Button>
-            </div>
-            <div className="grid grid-cols-4 gap-4">
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Section Label">
+                <Input
+                  {...register("seventhSection.sectionLabel")}
+                  placeholder="Section Label"
+                />
+              </AdminField>
+              <AdminField label="Title">
+                <Input {...register("seventhSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("seventhSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminRepeater
+              title="Logos"
+              count={seventhItems.length}
+              onAdd={() => appendSeventh({ image: "", imageAlt: "" })}
+              addLabel="Add logo"
+              cols={4}
+            >
               {seventhItems.map((field, index) => (
-                <div
+                <AdminRepeaterItem
                   key={field.id}
-                  className="border border-black/10 rounded-lg p-4 flex flex-col gap-3"
+                  index={index}
+                  label="Logo"
+                  onRemove={() => removeSeventh(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold">Image {index + 1}</Label>
-                    <Button type="button" onClick={() => removeSeventh(index)}>
-                      <RiDeleteBinLine size={16} />
-                    </Button>
-                  </div>
-                  <Controller
-                    name={`seventhSection.items.${index}.image`}
-                    control={control}
-                    render={({ field }) => (
-                      <ImageUploader
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                  <Label className="font-bold">Image Alt</Label>
-                  <Input
-                    {...register(`seventhSection.items.${index}.imageAlt`)}
-                    placeholder="Image Alt"
-                  />
-                </div>
+                  <AdminField label="Image">
+                    <Controller
+                      name={`seventhSection.items.${index}.image`}
+                      control={control}
+                      render={({ field }) => (
+                        <ImageUploader isLogo
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </AdminField>
+                  <AdminField label="Image Alt">
+                    <Input
+                      {...register(`seventhSection.items.${index}.imageAlt`)}
+                      placeholder="Image Alt"
+                    />
+                  </AdminField>
+                </AdminRepeaterItem>
               ))}
-            </div>
-          </div>
+            </AdminRepeater>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* Eighth Section */}
@@ -815,131 +848,142 @@ export default function HomeDetail() {
           >
             Eighth Section
           </Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Title</Label>
-            <Input {...register("eighthSection.title")} placeholder="Title" />
-            <Label className="font-bold">Description</Label>
-            <Textarea
-              {...register("eighthSection.description")}
-              placeholder="Description"
-            />
-            <Label className="font-bold">Image</Label>
-            <Controller
-              name="eighthSection.image"
-              control={control}
-              render={({ field }) => (
-                <ImageUploader value={field.value} onChange={field.onChange} />
-              )}
-            />
-            <Label className="font-bold">Image Alt</Label>
-            <Input
-              {...register("eighthSection.imageAlt")}
-              placeholder="Image Alt"
-            />
-            <Label className="font-bold">Mobile Image</Label>
-            <Controller
-              name="eighthSection.mobileImage"
-              control={control}
-              render={({ field }) => (
-                <ImageUploader value={field.value} onChange={field.onChange} />
-              )}
-            />
-            <Label className="font-bold">Mobile Image Alt</Label>
-            <Input
-              {...register("eighthSection.mobileImageAlt")}
-              placeholder="Mobile Image Alt"
-            />
-            <div className="flex items-center justify-between">
-              <Label className="font-bold">Items</Label>
-              <Button
-                type="button"
-                addItem
-                onClick={() =>
-                  appendEighth({
-                    icon: "",
-                    iconAlt: "",
-                    title: "",
-                    description: "",
-                    href: "",
-                  })
-                }
-              >
-                + Add Item
-              </Button>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              {eighthItems.map((field, index) => (
-                <div
-                  key={field.id}
-                  className="border border-black/10 rounded-lg p-4 flex flex-col gap-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <Label className="font-bold">Item {index + 1}</Label>
-                    <Button type="button" onClick={() => removeEighth(index)}>
-                      <RiDeleteBinLine size={16} />
-                    </Button>
-                  </div>
+          <AdminSectionBody>
+            <AdminFieldGrid>
+              <AdminField label="Title" full>
+                <Input {...register("eighthSection.title")} placeholder="Title" />
+              </AdminField>
+              <AdminField label="Description" full>
+                <Textarea
+                  {...register("eighthSection.description")}
+                  placeholder="Description"
+                />
+              </AdminField>
+            </AdminFieldGrid>
+            <AdminSubsection title="Images">
+              <AdminFieldGrid>
+                <AdminField label="Image">
                   <Controller
-                    name={`eighthSection.items.${index}.icon`}
+                    name="eighthSection.image"
                     control={control}
                     render={({ field }) => (
-                      <ImageUploader
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
+                      <ImageUploader value={field.value} onChange={field.onChange} />
                     )}
                   />
-                  <Label className="font-bold">Icon Alt</Label>
+                </AdminField>
+                <AdminField label="Mobile Image">
+                  <Controller
+                    name="eighthSection.mobileImage"
+                    control={control}
+                    render={({ field }) => (
+                      <ImageUploader value={field.value} onChange={field.onChange} />
+                    )}
+                  />
+                </AdminField>
+                <AdminField label="Image Alt">
                   <Input
-                    {...register(`eighthSection.items.${index}.iconAlt`)}
-                    placeholder="Icon Alt"
+                    {...register("eighthSection.imageAlt")}
+                    placeholder="Image Alt"
                   />
-                  <Label className="font-bold">Title</Label>
+                </AdminField>
+                <AdminField label="Mobile Image Alt">
                   <Input
-                    {...register(`eighthSection.items.${index}.title`)}
-                    placeholder="Title"
+                    {...register("eighthSection.mobileImageAlt")}
+                    placeholder="Mobile Image Alt"
                   />
-                  <Label className="font-bold">Description</Label>
-                  <Textarea
-                    {...register(`eighthSection.items.${index}.description`)}
-                    placeholder="Description"
-                  />
-                  <Label className="font-bold">Href</Label>
-                  <Input
-                    {...register(`eighthSection.items.${index}.href`)}
-                    placeholder="Href"
-                  />
-                </div>
+                </AdminField>
+              </AdminFieldGrid>
+            </AdminSubsection>
+            <AdminRepeater
+              title="Items"
+              count={eighthItems.length}
+              onAdd={() =>
+                appendEighth({
+                  icon: "",
+                  iconAlt: "",
+                  title: "",
+                  description: "",
+                  href: "",
+                })
+              }
+              addLabel="Add item"
+              cols={3}
+            >
+              {eighthItems.map((field, index) => (
+                <AdminRepeaterItem
+                  key={field.id}
+                  index={index}
+                  label="Item"
+                  onRemove={() => removeEighth(index)}
+                >
+                  <AdminField label="Icon">
+                    <Controller
+                      name={`eighthSection.items.${index}.icon`}
+                      control={control}
+                      render={({ field }) => (
+                        <ImageUploader isLogo previewBg="dark"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </AdminField>
+                  <AdminField label="Icon Alt">
+                    <Input
+                      {...register(`eighthSection.items.${index}.iconAlt`)}
+                      placeholder="Icon Alt"
+                    />
+                  </AdminField>
+                  <AdminField label="Title">
+                    <Input
+                      {...register(`eighthSection.items.${index}.title`)}
+                      placeholder="Title"
+                    />
+                  </AdminField>
+                  <AdminField label="Description">
+                    <Textarea
+                      {...register(`eighthSection.items.${index}.description`)}
+                      placeholder="Description"
+                    />
+                  </AdminField>
+                  <AdminField label="Href">
+                    <Input
+                      {...register(`eighthSection.items.${index}.href`)}
+                      placeholder="Href"
+                    />
+                  </AdminField>
+                </AdminRepeaterItem>
               ))}
-            </div>
-          </div>
+            </AdminRepeater>
+          </AdminSectionBody>
         </AdminItemContainer>
 
         {/* SEO */}
         <AdminItemContainer>
           <Label main>SEO</Label>
-          <div className="p-5 flex flex-col gap-4">
-            <Label className="font-bold">Meta Title</Label>
-            <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
-            <Label className="font-bold">Meta Description</Label>
-            <Input
-              {...register("seo.metaDescription")}
-              placeholder="Meta Description"
-            />
-            <Label className="font-bold">Script</Label>
-            <Textarea {...register("seo.script")} placeholder="Script" />
-          </div>
+          <AdminSectionBody>
+            <AdminFieldGrid cols={1}>
+              <AdminField label="Meta Title">
+                <Input {...register("seo.metaTitle")} placeholder="Meta Title" />
+              </AdminField>
+              <AdminField label="Meta Description">
+                <Input
+                  {...register("seo.metaDescription")}
+                  placeholder="Meta Description"
+                />
+              </AdminField>
+              <AdminField label="Script" full>
+                <Textarea {...register("seo.script")} placeholder="Script" />
+              </AdminField>
+            </AdminFieldGrid>
+          </AdminSectionBody>
         </AdminItemContainer>
 
-        <div className="fixed top-4 right-8 z-50">
-          <Button
-            type="submit"
-            className="cursor-pointer border-2 border-white hover:text-white text-[14px] shadow-lg"
-          >
-            Page Submit
-          </Button>
-        </div>
+        <AdminPageActions isDirty={isDirty} changes={changes}>
+          <AdminSubmitButton saving={isSubmitting} />
+        </AdminPageActions>
       </form>
+      </AdminLoadable>
     </div>
   );
 }

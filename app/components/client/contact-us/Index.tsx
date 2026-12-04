@@ -8,10 +8,14 @@ import { GetContactResult } from "@/app/types/contact";
 const Index = ({ data }: { data: GetContactResult["contact"] }) => {
   return (
     <>
-      <InnerBanner data={data.bannerSection} />
-      <LetsConnect data={data.firstSection} address={data.thirdSection.map} />
-      <StartProjectSection data={data.secondSection} />
-      <Map data={data.thirdSection} />
+      {!data.bannerSection?.isHidden && <InnerBanner data={data.bannerSection} />}
+      {!data.firstSection?.isHidden && (
+        <LetsConnect data={data.firstSection} address={data.thirdSection.map} />
+      )}
+      {!data.secondSection?.isHidden && (
+        <StartProjectSection data={data.secondSection} />
+      )}
+      {!data.thirdSection?.isHidden && <Map data={data.thirdSection} />}
     </>
   );
 };

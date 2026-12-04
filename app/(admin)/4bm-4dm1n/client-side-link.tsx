@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface ClientSideLinkProps {
   href: string;
@@ -16,6 +16,8 @@ interface ClientSideLinkProps {
   setOpenLink?: (href: string | null) => void;
   hasChild?: boolean;
   isActiveOverride?: boolean;
+  /** Icon-only sidebar mode: hides the label and shows it as a hover tooltip. */
+  collapsed?: boolean;
 }
 
 function ClientSideLink({
@@ -28,74 +30,76 @@ function ClientSideLink({
   setOpenLink,
   hasChild = false,
   isActiveOverride,
+  collapsed = false,
 }: ClientSideLinkProps) {
   const pathname = usePathname();
-  const isLogout = href === "/admin/logout";
+  // fixed-position tooltip so the scrollable nav never clips it in icon-only mode
+  const [tip, setTip] = useState<{ top: number; left: number } | null>(null);
 
   const isActive =
-    !isLogout &&
-    (isActiveOverride ?? (pathname === href || pathname?.startsWith(`${href}/`)));
+    isActiveOverride ?? (pathname === href || pathname?.startsWith(`${href}/`));
 
-  const handleLogout = async () => {
-    try {
-      const res = await fetch("/api/admin/logout", { method: "POST" });
-      const data = await res.json();
-      if (data.success) {
-        window.location.href = "/4bm-4dm1n/login";
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  const showChildren = hasChild && children && !collapsed;
 
   return (
     <div>
       <Link
-        href={isLogout ? "#" : href}
-        onClick={(e) => {
-          if (isLogout) {
-            e.preventDefault();
-            handleLogout();
-            return;
-          }
-          setOpenLink?.(isOpen ? null : href);
+        href={href}
+        aria-label={collapsed ? name : undefined}
+        aria-current={isActive ? "page" : undefined}
+        onClick={() => setOpenLink?.(isOpen ? null : href)}
+        onMouseEnter={(e) => {
+          if (!collapsed) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          setTip({ top: rect.top + rect.height / 2, left: rect.right + 12 });
         }}
+        onMouseLeave={() => setTip(null)}
         className={cn(
-          "group relative flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-all duration-200",
+          "group relative flex items-center gap-3 rounded-xl py-1.5 text-[14px] font-medium transition-all duration-200",
+          collapsed ? "justify-center px-0" : "justify-between px-2",
           isActive
-            ? "bg-primary/10 text-primary"
-            : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
+            ? "bg-gradient-to-r from-primary/25 to-primary/[0.03] text-white"
+            : "text-white/65 hover:bg-white/[0.06] hover:text-white",
           className,
         )}
       >
         {isActive && (
-          <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
+          <span className="absolute -left-3 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
         )}
-        <span className="flex items-center gap-3 min-w-0">
+        <span className="flex min-w-0 items-center gap-3">
           <span
             className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors",
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-200",
               isActive
-                ? "bg-primary text-white shadow-sm shadow-primary/30"
-                : "bg-gray-100 text-gray-500 group-hover:bg-white group-hover:text-gray-800",
-              isLogout && "bg-red-50 text-red-600 group-hover:bg-red-100 group-hover:text-red-700",
+                ? "bg-primary text-white shadow-[0_6px_14px_-6px_rgba(227,30,38,0.8)]"
+                : "bg-white/[0.06] text-white/60 group-hover:bg-white/[0.12] group-hover:text-white",
             )}
           >
             {icon}
           </span>
-          <span className="truncate">{name}</span>
+          {!collapsed && <span className="truncate">{name}</span>}
         </span>
-        {hasChild && (
+        {hasChild && !collapsed && (
           <ChevronDown
             className={cn(
-              "h-4 w-4 shrink-0 transition-transform duration-200",
+              "mr-1 h-4 w-4 shrink-0 text-white/50 transition-transform duration-200",
               isOpen && "rotate-180",
             )}
           />
         )}
       </Link>
 
-      {hasChild && children && (
+      {collapsed && tip && (
+        <span
+          role="tooltip"
+          style={{ top: tip.top, left: tip.left }}
+          className="pointer-events-none fixed z-[60] -translate-y-1/2 whitespace-nowrap rounded-md bg-[#111] px-2.5 py-1 text-[12px] font-medium text-white shadow-lg ring-1 ring-white/10"
+        >
+          {name}
+        </span>
+      )}
+
+      {showChildren && (
         <div
           className={cn(
             "grid transition-all duration-200 ease-out",
@@ -103,22 +107,24 @@ function ClientSideLink({
           )}
         >
           <div className="overflow-hidden">
-            <div className="ml-7 mt-1 mb-1 flex flex-col gap-0.5 border-l border-gray-200 pl-3">
+            <div className="mb-1 ml-[26px] mt-1 flex flex-col gap-0.5 border-l border-white/15 pl-3">
               {children.map((item) => {
-                const isChildActive = pathname === item.href;
+                const isChildActive =
+                  pathname === item.href || pathname?.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={isChildActive ? "page" : undefined}
                     className={cn(
                       "relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors",
                       isChildActive
-                        ? "bg-primary/5 text-primary"
-                        : "text-gray-500 hover:bg-gray-100 hover:text-gray-900",
+                        ? "bg-white/[0.07] text-white"
+                        : "text-white/55 hover:bg-white/[0.05] hover:text-white",
                     )}
                   >
                     {isChildActive && (
-                      <span className="absolute -left-[13px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 -translate-x-1/2 rounded-full bg-primary" />
+                      <span className="absolute -left-[13px] top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary" />
                     )}
                     {item.name}
                   </Link>

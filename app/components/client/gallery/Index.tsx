@@ -5,8 +5,10 @@ import { GetGalleryResult } from "@/app/types/gallery";
 const Index = ({ data }: { data: GetGalleryResult }) => {
   return (
     <>
-      <InnerBanner data={data.gallery.bannerSection} />
-      <GalleryShowcase data={data} />
+      {!data.gallery.bannerSection?.isHidden && (
+        <InnerBanner data={data.gallery.bannerSection} />
+      )}
+      {!data.gallery.firstSection?.isHidden && <GalleryShowcase data={data} />}
     </>
   );
 };
