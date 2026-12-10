@@ -179,10 +179,14 @@ const handleReset = () => {
   );
 
 const filteredProjects = useMemo(() => {
-  const division = filters.division?.toLowerCase();
-  const sector = filters.sector?.toLowerCase();
-  const location = filters.location?.toLowerCase();
-  const status = filters.status?.toLowerCase();
+  // A filter with a single option is locked to it (the dropdown shows it as
+  // the fixed value), so filter by it even when nothing is in the URL.
+  const pick = (value: string | null, options: string[]) =>
+    (options.length === 1 ? options[0] : value)?.toLowerCase();
+  const division = pick(filters.division, divisionOptions);
+  const sector = pick(filters.sector, sectorOptions);
+  const location = pick(filters.location, locationOptions);
+  const status = pick(filters.status, statusOptions);
 
   return data.projects.filter((project) => {
     if (division && project.division?.name?.toLowerCase() !== division)
@@ -204,6 +208,10 @@ const filteredProjects = useMemo(() => {
   filters.sector,
   filters.location,
   filters.status,
+  divisionOptions,
+  sectorOptions,
+  locationOptions,
+  statusOptions,
 ]);
 
   const totalPages = Math.max(
