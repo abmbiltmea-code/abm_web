@@ -9,7 +9,7 @@ import {
   Section,
   Row,
   Column,
-} from "@react-email/components";
+} from "react-email";
 import { ReactElement } from "react";
 
 export type CareerEnquiryEmailProps = {
@@ -84,7 +84,7 @@ const styles = {
   content: { padding: "36px 40px" },
   fieldLabel: { color: "#7c7c7c", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase" as const, margin: "0 0 4px" },
   fieldValue: { color: "#333333", fontSize: "15px", margin: 0 },
-  hr: { borderColor: "#CCCCCC", margin: "0 40px" },
+  hr: { borderTop: "1px solid #CCCCCC", margin: "0 40px" },
   footer: { padding: "24px 40px" },
   footerText: { color: "#7c7c7c", fontSize: "12px", margin: 0, textAlign: "center" as const },
 };
