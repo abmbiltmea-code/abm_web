@@ -26,6 +26,79 @@ import TinyEditor from "../common/TinyMceEditor";
 import AdminSelect from "../common/AdminSelect";
 import { Check, Plus, Star, Wand2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import Image from "next/image";
+import { RiDraggable } from "react-icons/ri";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  rectSortingStrategy,
+  useSortable,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+type GalleryImage = { id: string; url: string; alt: string };
+
+function SortableGalleryImage({
+  image,
+  position,
+}: {
+  image: GalleryImage;
+  position: number;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: image.id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+        zIndex: isDragging ? 10 : undefined,
+      }}
+      className="relative aspect-[4/3] cursor-grab touch-none overflow-hidden rounded-lg border border-black/10 bg-[#FAFAF9] active:cursor-grabbing"
+      {...attributes}
+      {...listeners}
+    >
+      {image.url ? (
+        <Image
+          fill
+          sizes="160px"
+          src={image.url}
+          alt={image.alt || ""}
+          className="pointer-events-none object-cover"
+        />
+      ) : (
+        <span className="flex h-full items-center justify-center text-[12px] text-secondary/45">
+          No image
+        </span>
+      )}
+      <span className="absolute left-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-md bg-secondary px-1.5 text-[11px] font-semibold text-white">
+        {position}
+      </span>
+      <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-black/60">
+        <RiDraggable size={16} />
+      </span>
+    </div>
+  );
+}
 
 interface Entry {
   _id: string;
@@ -84,6 +157,41 @@ export default function ProjectItemDetail() {
     remove: removeImage,
     replace: replaceImage,
   } = useFieldArray({ control, name: "images" });
+
+  // Gallery reorder: drag in a dialog, then apply to the form. Saved with "Save Project".
+  const [imageReorderOpen, setImageReorderOpen] = useState(false);
+  const [orderedImages, setOrderedImages] = useState<GalleryImage[]>([]);
+  const imageSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
+
+  const openImageReorder = () => {
+    const current = getValues("images") || [];
+    setOrderedImages(
+      imageFields.map((field, i) => ({
+        id: field.id,
+        url: current[i]?.url ?? "",
+        alt: current[i]?.alt ?? "",
+      })),
+    );
+    setImageReorderOpen(true);
+  };
+
+  const handleImageDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    setOrderedImages((prev) =>
+      arrayMove(
+        prev,
+        prev.findIndex((img) => img.id === active.id),
+        prev.findIndex((img) => img.id === over.id),
+      ),
+    );
+  };
+
+  const applyImageOrder = () => {
+    replaceImage(orderedImages.map(({ url, alt }) => ({ url, alt })));
+    setImageReorderOpen(false);
+  };
 
   const {
     fields: scopeFields,
@@ -479,6 +587,16 @@ export default function ProjectItemDetail() {
               addLabel="Add Image"
               emptyText="No images yet."
               cols={3}
+              actions={
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={openImageReorder}
+                  disabled={imageFields.length < 2}
+                >
+                  Reorder
+                </Button>
+              }
             >
               {imageFields.map((field, index) => (
                 <AdminRepeaterItem
@@ -662,6 +780,48 @@ export default function ProjectItemDetail() {
         </AdminPageActions>
       </form>
       </AdminLoadable>
+
+      {/* Reorder Gallery Images */}
+      <Dialog open={imageReorderOpen} onOpenChange={setImageReorderOpen}>
+        <DialogContent className="max-h-[80vh] flex flex-col sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Reorder Images</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-black/60">
+            Drag images into the order they should appear. Click Save Project afterwards to publish the new order.
+          </p>
+          <div className="overflow-y-auto">
+            <DndContext
+              sensors={imageSensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleImageDragEnd}
+            >
+              <SortableContext
+                items={orderedImages.map((img) => img.id)}
+                strategy={rectSortingStrategy}
+              >
+                <div className="grid grid-cols-2 gap-3 p-1 sm:grid-cols-3 md:grid-cols-4">
+                  {orderedImages.map((image, i) => (
+                    <SortableGalleryImage key={image.id} image={image} position={i + 1} />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setImageReorderOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" onClick={applyImageOrder}>
+              Apply Order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
