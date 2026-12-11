@@ -169,35 +169,40 @@ export default function Sectors({data, sectors}: {data: FourthSection, sectors: 
                   className="object-cover"
                 />
 
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(214.08deg, rgba(0, 0, 0, 0) 25.13%, rgba(0, 0, 0, 0.8) 88.47%)",
-                  }}
-                />
+                {/* Light tint so very bright photos don't wash out the icon */}
+                <div className="absolute inset-0 bg-black/15" />
 
-                <div className="absolute inset-0 flex flex-col justify-end px-[15px] md:px-30 py-5 md:py-30">
-                  <div className="w-[60px] h-[60px] mb-20">
-                    <AnimatedIcon
-                      src={sector.homePageIcon || "/assets/images/placeholder.png"}
-                      alt={sector.homePageIconAlt}
-                      width={200}
-                      height={200}
-                      className="pointer-events-none invert brightness-0"
-                    />
-                  </div>
+                <div className="absolute inset-0 flex flex-col justify-end">
+                  {/* Scrim sized to the text block: always sits behind the copy, whatever the card height or description length */}
+                  <div
+                    className="px-[15px] md:px-30 pt-[60px] md:pt-[80px] pb-5 md:pb-30"
+                    style={{
+                      background:
+                        "linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.85) 50%, rgba(0, 0, 0, 0.55) 78%, rgba(0, 0, 0, 0) 100%)",
+                    }}
+                  >
+                    {/* Icon scales with the card: 44px (<640) → 52px (sm 640+) → 64px (md 768+) → 72px (lg 1024+) */}
+                    <div className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] md:w-[64px] md:h-[64px] lg:w-[72px] lg:h-[72px] mb-[15px] md:mb-20">
+                      <AnimatedIcon
+                        src={sector.homePageIcon || "/assets/images/placeholder.png"}
+                        alt={sector.homePageIconAlt}
+                        width={200}
+                        height={200}
+                        className="pointer-events-none invert brightness-0"
+                      />
+                    </div>
 
-                  <h3 className="text-white text-subtitle-2 mb-20 uppercase">
-                    {sector.title}
-                  </h3>
+                    <h3 className="text-white text-subtitle-2 mb-20 uppercase [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
+                      {sector.title}
+                    </h3>
 
-                  <p className="text-description max-w-[40ch] mb-[15px] sm:mb-20 text-white/80">
-                    {sector.homePageDescription}
-                  </p>
+                    <p className="text-description max-w-[40ch] mb-[15px] sm:mb-20 text-white/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]">
+                      {sector.homePageDescription}
+                    </p>
 
-                  <div>
-                    <CustomButton text={sector.homePageButton.text || "View Projects"} href={sector.homePageButton.link || `/projects?sector=${sector.title}`} />
+                    <div>
+                      <CustomButton text={sector.homePageButton.text || "View Projects"} href={sector.homePageButton.link || `/projects?sector=${sector.title}`} />
+                    </div>
                   </div>
                 </div>
               </div>
