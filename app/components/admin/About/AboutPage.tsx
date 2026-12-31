@@ -87,6 +87,7 @@ interface AboutForm {
     sectionLabel: string;
     title: string;
     items: {
+      isHidden?: boolean;
       icon: string;
       iconAlt: string;
       title: string;
@@ -725,6 +726,7 @@ export default function AboutPage() {
               count={sixthItems.length}
               onAdd={() =>
                 appendSixth({
+                  isHidden: false,
                   icon: "",
                   iconAlt: "",
                   title: "",
@@ -740,6 +742,13 @@ export default function AboutPage() {
                   key={field.id}
                   index={index}
                   label="Card"
+                  isHidden={watch(`sixthSection.items.${index}.isHidden`)}
+                  onToggleHidden={() =>
+                    setValue(
+                      `sixthSection.items.${index}.isHidden`,
+                      !watch(`sixthSection.items.${index}.isHidden`),
+                    )
+                  }
                   onRemove={() => removeSixth(index)}
                 >
                   <AdminField label="Icon">
