@@ -9,7 +9,7 @@ import {
   Section,
   Row,
   Column,
-} from "@react-email/components";
+} from "react-email";
 import { ReactElement } from "react";
 
 export type HomeEnquiryEmailProps = {
@@ -134,7 +134,7 @@ const styles = {
     margin: 0,
   },
   hr: {
-    borderColor: "#CCCCCC", // border-color
+    borderTop: "1px solid #CCCCCC",
     margin: "0 40px",
   },
   footer: {

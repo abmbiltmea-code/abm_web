@@ -59,6 +59,13 @@ body {
   font-synthesis-weight: none; /* stop any browser from faux-bolding */
 }
 
+/* justify all paragraphs globally (base layer so utilities like text-center/text-left still override) */
+@layer base {
+  p {
+    text-align: justify;
+  }
+}
+
 /* input autofill bg-remove */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

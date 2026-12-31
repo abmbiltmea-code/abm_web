@@ -54,6 +54,10 @@ export default function FilterSelectDropDown({
     return () => cancelAnimationFrame(raf);
   }, [open, scrollTo]);
 
+  // A single option leaves nothing to choose: show it as the fixed value.
+  const isLocked = options.length === 1;
+  const displayValue = isLocked ? options[0] : value;
+
   const handleSelect = (option: string | null) => {
     onChange(option);
     setOpen(false);
@@ -62,19 +66,21 @@ export default function FilterSelectDropDown({
   return (
     <div
       ref={rootRef}
-      onClick={() => setOpen((prev) => !prev)}
-      className={`relative w-full min-[1900]:min-w-[340px] cursor-pointer ${className}`}
+      onClick={() => !isLocked && setOpen((prev) => !prev)}
+      className={`relative w-full min-[1900]:min-w-[340px] ${isLocked ? "" : "cursor-pointer"} ${className}`}
     >
       <button
         type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className="flex w-full items-center justify-between text-left text-description-2 cursor-pointer capitalize"
+        aria-haspopup={isLocked ? undefined : "listbox"}
+        aria-expanded={isLocked ? undefined : open}
+        disabled={isLocked}
+        className={`flex w-full items-center justify-between text-left text-description-2 capitalize ${isLocked ? "cursor-default" : "cursor-pointer"}`}
       >
-        <span className={value ? "text-secondary" : "text-description-color"}>
-          {value?.toLowerCase() ?? label.toLowerCase()}
+        <span className={displayValue ? "text-secondary" : "text-description-color"}>
+          {displayValue?.toLowerCase() ?? label.toLowerCase()}
         </span>
 
+        {!isLocked && (
         <motion.div
           animate={{ rotate: open ? 180 : 0 }}
           transition={{ duration: 0.2, ease: "easeInOut" }}
@@ -87,12 +93,13 @@ export default function FilterSelectDropDown({
             height={30}
           />
         </motion.div>
+        )}
       </button>
 
       <div className="mt-[15px] h-px w-full bg-border-color" />
 
       <AnimatePresence>
-        {open && (
+        {open && !isLocked && (
           <motion.ul
             ref={listRef}
             role="listbox"

@@ -86,15 +86,17 @@ export default function Strengths({ data }: { data: FifthSection }) {
             return (
               <div
                 key={item.title}
-                onMouseEnter={() => setActive(index)}
+                // mousemove (not mouseenter): rows sliding under a still cursor while
+                // the list resizes won't steal the hover and cause flicker
+                onMouseMove={() => setActive((prev) => (prev === index ? prev : index))}
                 onClick={() => setActive(index)}
-                className={`relative overflow-hidden py-40 pr-40 transition-[padding] duration-500 ${
-                  isActive ? "pl-40" : "pl-0"
-                } ${showBorder ? "border-b border-border-color" : ""}`}
+                className={`relative overflow-hidden py-40 pr-40 ${
+                  showBorder ? "border-b border-border-color" : ""
+                }`}
               >
                 <span
                   aria-hidden
-                  className={`absolute inset-0 origin-left transition-transform duration-600 ease-out ${
+                  className={`absolute inset-0 origin-left transition-transform duration-600 ease-[cubic-bezier(0.65,0,0.35,1)] ${
                     isActive ? "scale-x-100" : "scale-x-0"
                   }`}
                   style={{
@@ -103,18 +105,34 @@ export default function Strengths({ data }: { data: FifthSection }) {
                   }}
                 />
 
-                <div className="relative">
-                  <h3
-                    className={`text-subtitle-2 uppercase ${isActive ? "mb-5" : ""}`}
-                  >
-                    {item.title}
-                  </h3>
+                {/* Fixed width + transform slide (instead of animating padding) so the text never re-wraps mid-animation */}
+                <div
+                  className={`relative w-[calc(100%-var(--spacing-40))] transition-transform duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] ${
+                    isActive ? "translate-x-40" : "translate-x-0"
+                  }`}
+                >
+                  <h3 className="text-subtitle-2 uppercase">{item.title}</h3>
 
-                  {isActive && (
-                    <p className="text-description-color text-description-2 max-w-[652px]">
-                      {item.description}
-                    </p>
-                  )}
+                  {/* Smooth expand/collapse to the description's natural height (0fr ↔ 1fr) */}
+                  <div
+                    className={`grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] ${
+                      isActive ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                    }`}
+                    aria-hidden={!isActive}
+                  >
+                    <div className="overflow-hidden">
+                      <p
+                        // Opening: reveal only after the space has opened (500ms). Closing: hide first, then collapse.
+                        className={`pt-5 text-description-color text-description-2 max-w-[652px] transition-[opacity,translate] ease-out ${
+                          isActive
+                            ? "opacity-100 translate-y-0 duration-300 delay-[450ms]"
+                            : "opacity-0 -translate-y-2 duration-150 delay-0"
+                        }`}
+                      >
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             );
