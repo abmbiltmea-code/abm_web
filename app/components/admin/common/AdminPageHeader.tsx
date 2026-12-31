@@ -70,13 +70,13 @@ const AdminPageHeader = () => {
     pageVisitHref ?? (segments.length === 1 ? section?.site : undefined);
 
   return (
-    <header className="relative z-30 flex h-[88px] shrink-0 items-center border-b border-black/[0.07] bg-white/90 pl-8 pr-[min(40vw,520px)] shadow-[0_6px_20px_-16px_rgba(0,0,0,0.25)] backdrop-blur-xl backdrop-saturate-150">
+    <header className="relative z-30 flex h-[88px] shrink-0 items-center gap-6 border-b border-black/[0.07] bg-white/90 px-8 shadow-[0_6px_20px_-16px_rgba(0,0,0,0.25)] backdrop-blur-xl backdrop-saturate-150">
       <span
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/25 to-transparent"
       />
 
-      <div className="flex min-w-0 items-center gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3d3d3d] to-[#1c1c1c] text-white shadow-[0_10px_22px_-10px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] ring-1 ring-black/5">
           <Icon className="h-[22px] w-[22px]" strokeWidth={1.75} />
           <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-white" />
@@ -164,8 +164,15 @@ const AdminPageHeader = () => {
         </div>
       </div>
 
-      {/* CMS search (⌘K), centred between the title and the page actions */}
-      <AdminSearch className="absolute left-1/2 top-1/2 hidden w-[clamp(220px,24vw,360px)] -translate-x-1/2 -translate-y-1/2 lg:flex" />
+      {/* CMS search (⌘K), centred while there is room. It takes its own space in the row, so a
+          long title is cut with an ellipsis instead of running underneath it. */}
+      <AdminSearch className="hidden shrink-0 lg:flex xl:w-[clamp(220px,20vw,360px)]" />
+
+      {/* room for the page actions, which are pinned over this side of the bar (AdminPageActions) */}
+      <div
+        aria-hidden
+        className="w-[min(40vw,350px)] shrink-0 lg:w-auto lg:min-w-[350px] lg:flex-1"
+      />
     </header>
   );
 };
