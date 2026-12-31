@@ -62,10 +62,12 @@ function CertificateCard({
       </div>
 
       <div className="hidden lg:block">
-        <p className="text-subtitle-3 mb-[5px] line-clamp-2">{item.title}</p>
-        <p className="text-description-2 text-description-color">
-          Authority: {item.label.toUpperCase()}
-        </p>
+        <p className="text-subtitle-3 text-start mb-[5px] line-clamp-2">{item.title}</p>
+        {item.label?.trim() && (
+          <p className="text-description-2 text-description-color text-start">
+            Authority: {item.label.toUpperCase()}
+          </p>
+        )}
       </div>
     </div>
   );

@@ -167,9 +167,11 @@ export default function CertificateLightbox({
                 <h3 className="text-subtitle-3 mb-1 text-white">
                   {activeItem.title}
                 </h3>
-                <p className="text-subtitle text-white/70">
-                  Authority: {activeItem.label.toUpperCase()}
-                </p>
+                {activeItem.label?.trim() && (
+                  <p className="text-subtitle text-white/70 text-center">
+                    Authority: {activeItem.label.toUpperCase()}
+                  </p>
+                )}
               </div>
             </div>
           </motion.div>
