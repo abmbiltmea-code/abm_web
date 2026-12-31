@@ -157,7 +157,7 @@ const AdminPageHeader = () => {
                 className="group/visit flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-black/10 bg-white px-2.5 text-[11.5px] font-medium text-secondary/70 transition-colors hover:border-primary hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
               >
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/visit:-translate-y-px group-hover/visit:translate-x-px" />
-                <span className="hidden xl:inline">View on website</span>
+                <span className="hidden 3xl:inline">View on website</span>
               </a>
             )}
           </div>
