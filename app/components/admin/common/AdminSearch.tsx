@@ -128,15 +128,16 @@ export default function AdminSearch({ className }: { className?: string }) {
         title={`Search (${isMac ? "⌘" : "Ctrl+"}K)`}
         aria-label="Search the CMS"
         className={cn(
-          "group flex h-10 cursor-pointer items-center gap-2.5 rounded-full border border-black/[0.1] bg-[#F7F7F5] px-4 text-[13px] text-secondary/50 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-black/20 hover:bg-white hover:text-secondary/80 hover:shadow-[0_4px_14px_-8px_rgba(0,0,0,0.25)]",
+          // icon only below xl, where the header row is tight
+          "group flex h-10 cursor-pointer items-center gap-2.5 rounded-full border border-black/[0.1] bg-[#F7F7F5] px-3 xl:px-4 text-[13px] text-secondary/50 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-black/20 hover:bg-white hover:text-secondary/80 hover:shadow-[0_4px_14px_-8px_rgba(0,0,0,0.25)]",
           className,
         )}
       >
         <Search className="h-4 w-4 shrink-0" />
-        <span className="flex-1 truncate text-left">
+        <span className="hidden flex-1 truncate text-left xl:block">
           Search pages, projects, news…
         </span>
-        <kbd className="shrink-0 rounded-md border border-black/10 bg-white px-1.5 py-0.5 font-sans text-[10.5px] text-secondary/55">
+        <kbd className="hidden shrink-0 rounded-md border border-black/10 bg-white px-1.5 py-0.5 font-sans text-[10.5px] text-secondary/55 xl:block">
           {isMac ? "⌘K" : "Ctrl K"}
         </kbd>
       </button>
