@@ -89,13 +89,6 @@ export default function TinyEditor({
     onReadyRef.current = onReady;
   });
 
-  const pushContent = (editor: TinyMCEEditor, html: string) => {
-    syncing.current = true;
-    editor.setContent(html);
-    syncing.current = false;
-    knownContent.current = html;
-  };
-
   useEffect(() => {
     const value = newsContent ?? "";
     latestContent.current = value;
@@ -164,6 +157,31 @@ export default function TinyEditor({
         "Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Heading 5=h5",
       content_style: CONTENT_STYLE,
 
+      // Must be this callback, not the onInit prop: tinymce-react resets the editor to
+      // initialValue after onInit fires, which would wipe content loaded there.
+      init_instance_callback: (editor: TinyMCEEditor) => {
+        editorRef.current = editor;
+        setEditorReady(true);
+
+        // content that arrived between mount and init (async page data)
+        if (latestContent.current !== initialValue) {
+          syncing.current = true;
+          editor.setContent(latestContent.current);
+          syncing.current = false;
+          knownContent.current = latestContent.current;
+        }
+
+        // Pages tracking unsaved edits against separate state take the editor's normalised
+        // HTML as both value and baseline. Form-bound editors are left untouched, so opening
+        // a page never reads as an edit.
+        if (onReadyRef.current) {
+          const ready = editor.getContent();
+          knownContent.current = ready;
+          setContentRef.current(ready);
+          onReadyRef.current(ready);
+        }
+      },
+
       plugins: [
         "advlist",
         "autolink",
@@ -213,7 +231,7 @@ export default function TinyEditor({
       images_upload_handler: (blobInfo: { blob: () => Blob; filename: () => string }) =>
         withUploadFeedback(() => uploadImage(blobInfo.blob(), blobInfo.filename())),
     };
-  }, []);
+  }, [initialValue]);
 
   if (!mounted || isLoading) {
     return <EditorPlaceholder />;
@@ -229,25 +247,6 @@ export default function TinyEditor({
       <Editor
         apiKey={process.env.NEXT_PUBLIC_TINY_MCE_KEY}
         initialValue={initialValue}
-        onInit={(_evt, editor) => {
-          editorRef.current = editor;
-          setEditorReady(true);
-
-          // content that arrived between mount and init (async page data)
-          if (latestContent.current !== initialValue) {
-            pushContent(editor, latestContent.current);
-          }
-
-          // Pages tracking unsaved edits against separate state take the editor's normalised
-          // HTML as both value and baseline. Form-bound editors are left untouched, so opening
-          // a page never reads as an edit.
-          if (onReadyRef.current) {
-            const ready = editor.getContent();
-            knownContent.current = ready;
-            setContentRef.current(ready);
-            onReadyRef.current(ready);
-          }
-        }}
         onEditorChange={(content) => {
           if (syncing.current || content === knownContent.current) return;
           knownContent.current = content;
