@@ -12,15 +12,19 @@ import PositionApplicationForm from "./PositionApplicationForm";
 // To restore the list, also remove the /careers/:id redirect in next.config.ts.
 const SHOW_JOB_LIST: boolean = false;
 
+// "Join our talent network" box, hidden at the client's request.
+const SHOW_TALENT_NETWORK: boolean = false;
+
 export default function OpenPositions({ data, jobs }: { data: ThirdSection, jobs: JobDoc[] }) {
 
   return (
     <section className="container py-[60px] md:py-120 3xl:py-150">
       <div className="flex flex-col lg:flex-row gap-40 lg:gap-100 3xl:gap-[125px]">
-        {/* Left */}
+        {/* Left: title (and talent network box, hidden) */}
         <div className="w-full lg:max-w-[40%] 3xl:max-w-[580px] shrink-0">
-          <SectionTitle title={data.title} className="mb-50" />
+          <SectionTitle title={data.title} className={SHOW_TALENT_NETWORK ? "mb-50" : ""} />
 
+          {SHOW_TALENT_NETWORK && (
           <SectionReveal variants={moveUp(0.1)}>
             <div className="bg-cream-background px-[15px] py-5 sm:p-30 rounded-[10px]">
               <h3 className="text-subtitle-2 mb-[10px] uppercase">
@@ -56,6 +60,7 @@ export default function OpenPositions({ data, jobs }: { data: ThirdSection, jobs
               </div>
             </div>
           </SectionReveal>
+          )}
         </div>
 
         {/* Right: Application form */}

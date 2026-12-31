@@ -34,7 +34,7 @@ export default function PositionApplicationForm({
     resolver: zodResolver(positionApplicationFormSchema),
     defaultValues: {
       position: "",
-      department: "",
+      otherPosition: "",
       firstName: "",
       secondName: "",
       phoneNumber: "",
@@ -71,7 +71,7 @@ export default function PositionApplicationForm({
     formData.append("currentLocation", data.currentLocation);
     formData.append("appliedFor", data.position);
     if (data.position === OTHER_POSITION) {
-      formData.append("department", data.department ?? "");
+      formData.append("otherPosition", data.otherPosition ?? "");
     }
     formData.append("message", data.message ?? "");
     formData.append("cv", data.cv[0]);
@@ -95,31 +95,6 @@ export default function PositionApplicationForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="w-full">
       <div className="flex flex-col gap-40">
-        <div className="grid sm:grid-cols-2 gap-40 3xl:gap-x-[43px]">
-          <Controller
-            name="position"
-            control={control}
-            render={({ field }) => (
-              <FormSelect
-                label="Position"
-                name="position"
-                required
-                value={field.value}
-                onChange={field.onChange}
-                options={positionOptions}
-                error={errors.position?.message}
-              />
-            )}
-          />
-          {isOther && (
-            <FormInput
-              label="Department"
-              required
-              error={errors.department?.message}
-              {...register("department")}
-            />
-          )}
-        </div>
         <div className="grid sm:grid-cols-2 gap-40 3xl:gap-x-[43px]">
           <FormInput
             label="First Name"
@@ -151,20 +126,46 @@ export default function PositionApplicationForm({
           />
         </div>
         <div className="grid sm:grid-cols-2 gap-40 3xl:gap-x-[43px]">
+          <Controller
+            name="position"
+            control={control}
+            render={({ field }) => (
+              <FormSelect
+                label="Position"
+                name="position"
+                required
+                value={field.value}
+                onChange={field.onChange}
+                options={positionOptions}
+                error={errors.position?.message}
+              />
+            )}
+          />
+          {isOther && (
+            <FormInput
+              label="Desired Position"
+              required
+              error={errors.otherPosition?.message}
+              {...register("otherPosition")}
+            />
+          )}
           <FormInput
             label="Your Current Location"
             required
             error={errors.currentLocation?.message}
             {...register("currentLocation")}
           />
-          <FormFileInput
-            label="Upload CV (PDF/DOC)"
-            required
-            error={errors.cv?.message as string}
-            accept=".pdf,.doc,.docx"
-            fileName={cvFileName}
-            {...register("cv")}
-          />
+          {/* Fills the row when the extra "Other" field isn't taking a cell */}
+          <div className={isOther ? "" : "sm:col-span-2"}>
+            <FormFileInput
+              label="Upload CV (PDF/DOC)"
+              required
+              error={errors.cv?.message as string}
+              accept=".pdf,.doc,.docx"
+              fileName={cvFileName}
+              {...register("cv")}
+            />
+          </div>
         </div>
         <FormTextArea
           label="Message"

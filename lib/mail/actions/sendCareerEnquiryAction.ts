@@ -26,7 +26,7 @@ export async function sendCareerApplicationAction(formData: FormData) {
     const email = formData.get("email") as string;
     const currentLocation = formData.get("currentLocation") as string;
     const appliedFor = formData.get("appliedFor") as string;
-    const department = ((formData.get("department") as string) || "").trim();
+    const otherPosition = ((formData.get("otherPosition") as string) || "").trim();
     const message = (formData.get("message") as string) || "";
     const cv = formData.get("cv") as File | null;
 
@@ -34,8 +34,8 @@ export async function sendCareerApplicationAction(formData: FormData) {
       return { success: false, message: "Missing required fields" };
     }
 
-    if (appliedFor === OTHER_POSITION && !department) {
-      return { success: false, message: "Department is required" };
+    if (appliedFor === OTHER_POSITION && !otherPosition) {
+      return { success: false, message: "Please enter your desired position" };
     }
 
 
@@ -59,7 +59,7 @@ export async function sendCareerApplicationAction(formData: FormData) {
       email,
       currentLocation,
       appliedFor,
-      department,
+      otherPosition,
       message,
       cvUrl,
       cvFileName: cv.name,
@@ -72,7 +72,7 @@ export async function sendCareerApplicationAction(formData: FormData) {
       email,
       currentLocation,
       appliedFor,
-      department,
+      otherPosition,
       message,
     };
 

@@ -19,7 +19,7 @@ export type CareerEnquiryEmailProps = {
   email: string;
   currentLocation: string;
   appliedFor: string;
-  department?: string;
+  otherPosition?: string;
   message?: string;
 };
 
@@ -30,7 +30,7 @@ export function CareerEnquiryEmail({
   email,
   currentLocation,
   appliedFor,
-  department,
+  otherPosition,
   message,
 }: CareerEnquiryEmailProps): ReactElement {
   return (
@@ -50,7 +50,7 @@ export function CareerEnquiryEmail({
             <Field label="Email" value={email} />
             <Field label="Current Location" value={currentLocation} />
             <Field label="Applied For" value={appliedFor} />
-            {department && <Field label="Department" value={department} />}
+            {otherPosition && <Field label="Desired Position" value={otherPosition} />}
             {message && <Field label="Message" value={message} last />}
           </Section>
 

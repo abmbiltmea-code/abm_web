@@ -52,7 +52,7 @@ export default function FormSelect({
   useEffect(() => {
     if (!open || !containerRef.current || !dropdownRef.current) return;
 
-    const DROPDOWN_HEIGHT = 300;
+    const DROPDOWN_HEIGHT = 322;
     const MARGIN = 16;
 
     const rect = containerRef.current.getBoundingClientRect();
@@ -135,12 +135,14 @@ export default function FormSelect({
         {open && (
           <motion.div
             ref={dropdownRef}
+            // Let the list scroll with the wheel instead of Lenis scrolling the page
+            data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
             initial={{ clipPath: "inset(0% 0% 100% 0%)" }}
             animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
             exit={{ clipPath: "inset(0% 0% 100% 0%)" }}
             transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="absolute left-0 top-full -mt-4 w-full bg-cream-background rounded-[10px] max-h-[300px] overflow-y-auto z-50 shadow-lg border border-black/8 max-w-[300px]"
+            className="absolute left-0 top-full -mt-4 w-full bg-cream-background rounded-[10px] max-h-[322px] overflow-y-auto overscroll-contain z-50 shadow-lg border border-black/8 max-w-[300px]"
           >
             {options.map((opt) => (
               <button
@@ -150,7 +152,7 @@ export default function FormSelect({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`w-full text-left px-20 py-2 text-[16px] transition-colors duration-300 first:rounded-t-[10px] last:rounded-b-[10px]
+                className={`w-full text-left px-20 py-2 text-[16px] leading-6 transition-colors duration-300 first:rounded-t-[10px] last:rounded-b-[10px]
             ${
               opt.value === value
                 ? "text-primary bg-white"
