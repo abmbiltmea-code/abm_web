@@ -39,6 +39,15 @@ const CONTENT_STYLE = `
   td, th { border: 1px solid #e5e5e5; padding: 6px 10px; }
 `;
 
+// Loads HTML from outside the editor. The undo history restarts from it, so undo can never
+// step back to the empty editor that existed before the content arrived.
+function loadContent(editor: TinyMCEEditor, html: string) {
+  editor.setContent(html);
+  editor.undoManager.clear();
+  editor.undoManager.add();
+  editor.setDirty(false);
+}
+
 async function uploadImage(file: File | Blob, filename = "image.png") {
   const formData = new FormData();
   formData.append("file", file, filename);
@@ -95,7 +104,7 @@ export default function TinyEditor({
     const editor = editorRef.current;
     if (!editor || value === knownContent.current) return;
     syncing.current = true;
-    editor.setContent(value);
+    loadContent(editor, value);
     syncing.current = false;
     knownContent.current = value;
   }, [newsContent]);
@@ -166,7 +175,7 @@ export default function TinyEditor({
         // content that arrived between mount and init (async page data)
         if (latestContent.current !== initialValue) {
           syncing.current = true;
-          editor.setContent(latestContent.current);
+          loadContent(editor, latestContent.current);
           syncing.current = false;
           knownContent.current = latestContent.current;
         }
