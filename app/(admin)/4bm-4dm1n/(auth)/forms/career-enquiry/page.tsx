@@ -11,6 +11,7 @@ interface Application {
   email: string;
   currentLocation: string;
   appliedFor: string;
+  department?: string;
   message: string;
   cvUrl: string;
   cvFileName: string;
@@ -25,13 +26,16 @@ const withDl = (url: string, dl: 0 | 1) =>
 
 const name = (r: Application) => [r.firstName, r.secondName].filter(Boolean).join(" ");
 
+const appliedFor = (r: Application) =>
+  r.department ? `${r.appliedFor} (${r.department})` : r.appliedFor;
+
 const config: EnquiryInboxConfig<Application> = {
   api: "/api/admin/forms/career-applications",
   noun: { one: "application", many: "applications" },
   name,
   email: (r) => r.email,
   columns: [
-    { label: "Applied For", value: (r) => r.appliedFor, pill: true },
+    { label: "Applied For", value: appliedFor, pill: true },
     { label: "Phone", value: (r) => r.phoneNumber, className: "whitespace-nowrap" },
     { label: "Location", value: (r) => r.currentLocation },
   ],
@@ -43,7 +47,7 @@ const config: EnquiryInboxConfig<Application> = {
       value: (r) => r.phoneNumber,
       href: (r) => `tel:${r.phoneNumber.replace(/[^\d+]/g, "")}`,
     },
-    { label: "Applied For", icon: Briefcase, value: (r) => r.appliedFor },
+    { label: "Applied For", icon: Briefcase, value: appliedFor },
     { label: "Current Location", icon: MapPin, value: (r) => r.currentLocation },
   ],
   message: (r) => r.message,
@@ -88,6 +92,7 @@ const config: EnquiryInboxConfig<Application> = {
     { label: "Phone", value: (r) => r.phoneNumber },
     { label: "Location", value: (r) => r.currentLocation },
     { label: "Applied For", value: (r) => r.appliedFor },
+    { label: "Department", value: (r) => r.department ?? "" },
     { label: "Message", value: (r) => r.message },
     { label: "CV", value: (r) => r.cvUrl },
   ],

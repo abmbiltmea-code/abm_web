@@ -6,6 +6,11 @@ import { moveUp, moveUpV2 } from "../../animations/motionVariants";
 import Reveal from "../../animations/RevealItemsOneByOneAnimation";
 import Image from "next/image";
 import { ThirdSection, JobDoc } from "@/app/types/careers";
+import PositionApplicationForm from "./PositionApplicationForm";
+
+// Hidden at the client's request: applicants pick a position in the form instead.
+// To restore the list, also remove the /careers/:id redirect in next.config.ts.
+const SHOW_JOB_LIST: boolean = false;
 
 export default function OpenPositions({ data, jobs }: { data: ThirdSection, jobs: JobDoc[] }) {
 
@@ -53,9 +58,15 @@ export default function OpenPositions({ data, jobs }: { data: ThirdSection, jobs
           </SectionReveal>
         </div>
 
-        {/* Right: Job list */}
+        {/* Right: Application form */}
         <div className="w-full lg:w-[70%]">
-          <div className="sm:border-t border-border-color space-y-5 sm:space-y-0">
+          <SectionReveal variants={moveUp(0.1)}>
+            <PositionApplicationForm positions={jobs.map((job) => job.title)} />
+          </SectionReveal>
+
+          {/* Job list (hidden) */}
+          {SHOW_JOB_LIST && (
+          <div className="mt-50 sm:border-t border-border-color space-y-5 sm:space-y-0">
             {jobs.map((job) => (
               <Reveal
                 variants={moveUpV2}
@@ -94,6 +105,7 @@ export default function OpenPositions({ data, jobs }: { data: ThirdSection, jobs
               </Reveal>
             ))}
           </div>
+          )}
         </div>
       </div>
     </section>

@@ -9,6 +9,7 @@ import CareerEnquiry from "@/app/models/CareerEnquiry";
 import connectDB from "../../mongodb";
 import { getToEmail } from "@/lib/services/getToMail.service";
 import { uploadToDropbox } from "@/lib/connectDropbox";
+import { OTHER_POSITION } from "@/lib/validations/careerApplicationForm";
 import { RECAPTCHA_FAILED_MESSAGE, verifyRecaptcha } from "@/lib/recaptcha";
 
 export async function sendCareerApplicationAction(formData: FormData) {
@@ -25,11 +26,16 @@ export async function sendCareerApplicationAction(formData: FormData) {
     const email = formData.get("email") as string;
     const currentLocation = formData.get("currentLocation") as string;
     const appliedFor = formData.get("appliedFor") as string;
+    const department = ((formData.get("department") as string) || "").trim();
     const message = (formData.get("message") as string) || "";
     const cv = formData.get("cv") as File | null;
 
     if (!firstName || !secondName || !email || !phoneNumber || !currentLocation || !appliedFor || !cv) {
       return { success: false, message: "Missing required fields" };
+    }
+
+    if (appliedFor === OTHER_POSITION && !department) {
+      return { success: false, message: "Department is required" };
     }
 
 
@@ -53,6 +59,7 @@ export async function sendCareerApplicationAction(formData: FormData) {
       email,
       currentLocation,
       appliedFor,
+      department,
       message,
       cvUrl,
       cvFileName: cv.name,
@@ -65,6 +72,7 @@ export async function sendCareerApplicationAction(formData: FormData) {
       email,
       currentLocation,
       appliedFor,
+      department,
       message,
     };
 

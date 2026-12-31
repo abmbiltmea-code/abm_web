@@ -115,7 +115,8 @@ export default function JobEditPage() {
   return (
     <div className="flex flex-col gap-5">
       <AdminVisitLink
-        href={isNew ? null : watch("slug") ? `/careers/${watch("slug")}` : null}
+        // Job detail pages are hidden; jobs only appear in the careers page form.
+        href={isNew ? null : "/careers"}
         title={watch("title") || (isNew ? "New Job" : null)}
       />
       <AdminLoadable loading={isLoading}>
