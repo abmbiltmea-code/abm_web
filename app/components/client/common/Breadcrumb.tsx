@@ -34,13 +34,14 @@ export default function Breadcrumb({ variant }: BreadcrumbProps) {
       <ol className="flex items-center gap-1">
         {crumbs.map((crumb, i) => {
           const isLast = i === crumbs.length - 1;
-          const isTruncated = isLast && crumb.label.length > 30;
-          const truncatedLabel = isTruncated
-            ? crumb.label.slice(0, 30) + "..."
-            : crumb.label;
 
           return (
-            <li key={crumb.href} className="flex items-center gap-1">
+            // One line only: the current page takes the space left over and is cut with an
+            // ellipsis when it runs out. w-0 keeps a long title from widening the parent.
+            <li
+              key={crumb.href}
+              className={`flex items-center gap-1 whitespace-nowrap ${isLast ? "w-0 grow" : "shrink-0"}`}
+            >
               {i > 0 && (
                 <span
                   className={`${color} text-[10px] sm:text-15 leading-none sm:leading-[1.33333] font-tasa uppercase`}
@@ -50,18 +51,11 @@ export default function Breadcrumb({ variant }: BreadcrumbProps) {
               )}
               {isLast ? (
                 <span
-                  className={`${color} text-[10px] sm:text-15 leading-none sm:leading-[1.33333] font-tasa uppercase`}
+                  title={crumb.label}
+                  aria-current="page"
+                  className={`${color} min-w-0 truncate text-[10px] sm:text-15 leading-none sm:leading-[1.33333] font-tasa uppercase`}
                 >
-                  {isTruncated ? (
-                    <>
-                      {/* Truncated version — shown below lg (1024px) */}
-                      <span className="lg:hidden">{truncatedLabel}</span>
-                      {/* Full label — shown from lg (1024px) up, no truncation */}
-                      <span className="hidden lg:inline">{crumb.label}</span>
-                    </>
-                  ) : (
-                    crumb.label
-                  )}
+                  {crumb.label}
                 </span>
               ) : (
                 <Link
