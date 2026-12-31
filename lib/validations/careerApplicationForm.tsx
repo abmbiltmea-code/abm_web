@@ -35,15 +35,15 @@ export type CareerApplicationFormValues = z.infer<
 
 export const OTHER_POSITION = "Other";
 
-// Careers page form: the applicant picks the position, and names a department for "Other".
+// Careers page form: the applicant picks the position, and types their own for "Other".
 export const positionApplicationFormSchema = careerApplicationFormSchema
   .extend({
     position: z.string().min(1, "Please select a position"),
-    department: z.string().optional(),
+    otherPosition: z.string().optional(),
   })
-  .refine((d) => d.position !== OTHER_POSITION || !!d.department?.trim(), {
-    path: ["department"],
-    message: "Department is required",
+  .refine((d) => d.position !== OTHER_POSITION || !!d.otherPosition?.trim(), {
+    path: ["otherPosition"],
+    message: "Please enter your desired position",
   });
 
 export type PositionApplicationFormValues = z.infer<

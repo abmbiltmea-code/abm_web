@@ -11,6 +11,8 @@ interface Application {
   email: string;
   currentLocation: string;
   appliedFor: string;
+  otherPosition?: string;
+  /** Older "Other" applications stored a department instead. */
   department?: string;
   message: string;
   cvUrl: string;
@@ -26,8 +28,10 @@ const withDl = (url: string, dl: 0 | 1) =>
 
 const name = (r: Application) => [r.firstName, r.secondName].filter(Boolean).join(" ");
 
+const otherPosition = (r: Application) => r.otherPosition || r.department || "";
+
 const appliedFor = (r: Application) =>
-  r.department ? `${r.appliedFor} (${r.department})` : r.appliedFor;
+  otherPosition(r) ? `${r.appliedFor} (${otherPosition(r)})` : r.appliedFor;
 
 const config: EnquiryInboxConfig<Application> = {
   api: "/api/admin/forms/career-applications",
@@ -92,7 +96,7 @@ const config: EnquiryInboxConfig<Application> = {
     { label: "Phone", value: (r) => r.phoneNumber },
     { label: "Location", value: (r) => r.currentLocation },
     { label: "Applied For", value: (r) => r.appliedFor },
-    { label: "Department", value: (r) => r.department ?? "" },
+    { label: "Desired Position", value: otherPosition },
     { label: "Message", value: (r) => r.message },
     { label: "CV", value: (r) => r.cvUrl },
   ],

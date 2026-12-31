@@ -8,8 +8,8 @@ const careerEnquirySchema = new mongoose.Schema(
     email: { type: String, required: true },
     currentLocation: { type: String, required: true },
     appliedFor: { type: String, required: true },
-    // Only set when appliedFor is "Other"
-    department: { type: String, default: "" },
+    // The position the applicant typed; only set when appliedFor is "Other"
+    otherPosition: { type: String, default: "" },
     message: { type: String, default: "" },
     cvUrl: { type: String, required: true },
     cvFileName: { type: String, required: true },
