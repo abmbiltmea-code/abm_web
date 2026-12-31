@@ -85,6 +85,7 @@ export interface FifthSection {
 }
 
 export interface SixthSectionItem {
+  isHidden?: boolean;
   icon: string;
   iconAlt: string;
   title: string;

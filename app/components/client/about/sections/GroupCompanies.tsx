@@ -12,7 +12,10 @@ import AnimatedDivider from "../../animations/AnimatedDivider";
 import { SixthSection } from "@/app/types/about";
 
 export default function GroupCompanies({ data }: { data: SixthSection }) {
-  const { sectionLabel, title, items } = data;
+  const { sectionLabel, title } = data;
+  const items = data.items.filter((item) => !item.isHidden);
+
+  if (items.length === 0) return null;
 
   return (
     <section className="w-full overflow-hidden">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 
@@ -188,6 +188,8 @@ export function AdminRepeater({
 export function AdminRepeaterItem({
   index,
   label = "Item",
+  isHidden = false,
+  onToggleHidden,
   onRemove,
   actions,
   children,
@@ -195,6 +197,9 @@ export function AdminRepeaterItem({
 }: {
   index: number;
   label?: string;
+  // show/hide toggle: pass both; a hidden item stays in the CMS but not on the website
+  isHidden?: boolean;
+  onToggleHidden?: () => void;
   onRemove?: () => void;
   // extra header buttons (e.g. move up/down)
   actions?: React.ReactNode;
@@ -214,9 +219,30 @@ export function AdminRepeaterItem({
             {index + 1}
           </span>
           {label}
+          {isHidden && (
+            <span className="rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-medium text-secondary/60">
+              Hidden
+            </span>
+          )}
         </span>
         <div className="flex items-center gap-1.5">
           {actions}
+          {onToggleHidden && (
+            <button
+              type="button"
+              onClick={onToggleHidden}
+              aria-label={`${isHidden ? "Show" : "Hide"} ${label.toLowerCase()} ${index + 1}`}
+              title={isHidden ? "Hidden on website. Click to show" : "Visible on website. Click to hide"}
+              className={cn(
+                "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors",
+                isHidden
+                  ? "border-black/10 bg-black/[0.04] text-secondary/50 hover:border-secondary/40 hover:text-secondary"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-600 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white",
+              )}
+            >
+              {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            </button>
+          )}
           {onRemove && (
             <button
               type="button"
@@ -230,7 +256,9 @@ export function AdminRepeaterItem({
           )}
         </div>
       </div>
-      <div className="flex flex-col gap-4 p-4">{children}</div>
+      <div className={cn("flex flex-col gap-4 p-4 transition-opacity", isHidden && "opacity-50")}>
+        {children}
+      </div>
     </div>
   );
 }

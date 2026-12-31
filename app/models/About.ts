@@ -97,6 +97,7 @@ const aboutSchema = new mongoose.Schema({
     items: {
       type: [
         {
+          isHidden: { type: Boolean, default: false },
           icon: { type: String },
           iconAlt: { type: String },
           title: { type: String },
